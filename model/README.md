@@ -33,6 +33,39 @@ uv run --group dbt dbt show --select fct_leads           # podgląd wyniku bez z
 | `fct_traffic_daily` | mart (tabela) | dzień × `source / medium` | sesje i kliknięcia w kontakt z GA4 |
 | `fct_leads` | mart (tabela) | kontakt (lead) | lead z sumą deali, wygranych, faktur i wpłat |
 
+## Warstwa semantyczna
+
+Metryki są zdefiniowane raz w [`_marts__models.yml`](models/marts/_marts__models.yml) (bloki oznaczone `# warstwa semantyczna`), a SQL do BigQuery generuje z nich MetricFlow. Porównanie z Apache Ossie: [`docs/warstwa-semantyczna.md`](../docs/warstwa-semantyczna.md), przepływ zapytania: [`uml-diagram.md`](../uml-diagram.md).
+
+| Element | Gdzie | Co znaczy |
+|---|---|---|
+| encja `lead` (primary) | `fct_leads.contact_id` | jeden wiersz = lead |
+| encja `source` (primary / foreign) | `dim_source.source_medium` / `fct_leads.source_medium` | złączenie leada z kanałem (foreign → primary, bez mnożenia wierszy) |
+| `metric_time` | `fct_leads.lead_date` (`agg_time_dimension`) | wszystkie metryki liczone po dacie leada — widok kohortowy, nie „przychód w miesiącu” |
+| `leads` | `count(contact_id)` | leady bez testowych (`filter` w metryce) |
+| `won_deals`, `won_amount` | `sum` | wygrane deale i ich wartość netto w PLN |
+| `invoiced_amount_net`, `invoiced_amount_gross` | `sum` | faktury netto i brutto w PLN |
+| `paid_amount` | `sum` | wpłaty w PLN (brutto — porównuj z `invoiced_amount_gross`) |
+| `lead_to_won_rate` | ratio `won_deals / leads` | konwersja leada na wygrany deal |
+
+`mf` (dbt-metricflow) wymaga dbt-core < 1.13, więc biegnie przez `uvx` obok dbt 2.0 z `uv` i czyta `target/semantic_manifest.json` — po zmianie YAML najpierw `dbt parse`. Zapytania idą do `dw_dev`.
+
+```bash
+cd model
+mf() { uvx --from "dbt-metricflow[dbt-bigquery]" mf "$@"; }
+uv run --group dbt dbt parse                                         # YAML → semantic_manifest.json
+mf validate-configs                                                  # semantyka + zapytania próbne w BigQuery
+mf list metrics                                                      # metryki z wymiarami
+mf list dimensions --metrics leads,won_amount                        # wymiary wspólne dla metryk
+mf list dimension-values --metrics leads --dimension source__channel # wartości wymiaru
+mf query --metrics leads --group-by metric_time__month --order metric_time__month
+mf query --metrics leads,won_amount,lead_to_won_rate --group-by source__channel --order -leads --limit 3
+mf query --metrics leads --where "{{ TimeDimension('metric_time', 'day') }} >= '2026-09-01'"
+mf query --metrics leads,lead_to_won_rate --group-by source__channel --explain   # sam SQL, bez skanu danych
+```
+
+Sprawdzone na czerwono (2026-11-29): `validate-configs` łapie nieistniejącą kolumnę w `expr` i nieznany wymiar w `filter` dopiero w etapach z hurtownią (nie z `--skip-dw`), a literówki w `numerator`/`denominator` metryki ratio nie łapie wcale — pada dopiero `mf query`.
+
 ## Decyzje
 
 - **Pogoda w `dim_date` jako kategorie, nie liczby.** `raw_weather` ma ziarno dzień × miasto, a GA4 nie ma miasta — łączy je tylko data. Średnia z 5 miast daje `is_rainy_day` (deszcz ≥ 1 mm w co najmniej 3 miastach) i `temperature_band`; liczba w wymiarze zsumowałaby się po złączeniu z faktem.
