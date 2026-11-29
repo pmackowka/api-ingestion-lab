@@ -201,3 +201,9 @@ models:
         type: simple
         label: Wpłaty
         agg: sum
+      - name: lead_to_won_rate
+        description: Udział wygranych deali w liczbie leadów (konwersja lead → wygrany deal).
+        type: ratio
+        label: Konwersja leadów na wygrane deale
+        numerator: won_deals
+        denominator: leads
