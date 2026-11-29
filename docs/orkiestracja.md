@@ -1,6 +1,6 @@
 # Orkiestracja w GitHub Actions — porównanie wariantów
 
-Dotyczy [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml): jak ułożyć codzienny ingest kilku niezależnych źródeł (NBP, pogoda, GA4, Search Console, HubSpot, święta, sitemapa), a potem transformację w dbt, która potrzebuje ich wszystkich. Gdzie w ogóle uruchamiać ingest (GitHub Actions, Cloud Run, Airflow…) — [ostatnia sekcja](#gdzie-uruchamiać-ingest).
+Dotyczy [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml): jak ułożyć codzienny ingest kilku niezależnych źródeł (NBP, pogoda, GA4, Search Console, HubSpot, święta, sitemapa), a potem transformację w dbt, która potrzebuje ich wszystkich. Gdzie w ogóle uruchamiać ingest (GitHub Actions, Cloud Run, Airflow…) — [sekcja niżej](#gdzie-uruchamiać-ingest), a dlaczego nie dbt Cloud — [ostatnia sekcja](#dbt-cloud-zamiast-joba-dbt).
 
 ## Warianty
 
@@ -51,3 +51,18 @@ Wdrożony jest wiersz 1: [`.github/workflows/pipeline.yml`](../.github/workflows
 | 4 | **Azure: Container Apps job** | subskrypcja Azure, płacisz za czas | managed identity → WIF z Entra ID | organizacja na Azure; wbudowane ponowienia |
 | 5 | **Databricks: Lakeflow Jobs** | workspace Databricks | WIF (dostawca AWS albo Entra ID) | lakehouse na Databricks — tam hurtownią zwykle jest sam Databricks |
 | 6 | **Airflow: Cloud Composer** | billing, środowisko płatne także bez uruchomień | konto usługi środowiska | wiele zależnych kroków, backfill zakresu dat, stan całego potoku. Dla kilku skryptów przerost |
+
+## dbt Cloud zamiast joba `dbt`
+
+dbt Cloud uruchamia tylko dbt, nie ingest w Pythonie — mógłby zastąpić wyłącznie job `dbt` z `pipeline.yml`. Sprawdzone 2026-11-29 na planie Developer (darmowy) i odrzucone:
+
+| Wymaganie | Developer (0 zł) | Starter (100 USD za użytkownika miesięcznie) |
+|---|---|---|
+| `dbt build` po ingestach | tylko z harmonogramu w dbt Cloud — bez Admin API GitHub Actions nie uruchomi joba po zakończeniu ingestów, więc zostaje zgadywanie godziny | Admin API: krok w `pipeline.yml` uruchamia job po `needs: ingest` |
+| Uwierzytelnianie do BigQuery | klucz JSON konta usługi wgrany do dbt Cloud (repo nie używa kluczy, WIF ich unika) | jak w Developer |
+| Warstwa semantyczna | metryki tylko zdefiniowane, bez API Semantic Layer | API Semantic Layer, 5000 zapytanych metryk miesięcznie |
+| Limit | 3000 zbudowanych modeli miesięcznie (projekt: 19 modeli × 30 dni ≈ 570) | 15 000 modeli miesięcznie |
+
+Wniosek: na darmowym planie dbt Cloud dokłada klucz JSON i rozjeżdża zależność ingest → dbt, a niczego nie daje w zamian, bo `dbt build` w GitHub Actions działa już na WIF. Warstwa semantyczna działa lokalnie przez `mf` ([`model/README.md`](../model/README.md#warstwa-semantyczna)).
+
+Źródła: [plany i limity](https://docs.getdbt.com/docs/platform/billing/plans-and-billing), [cennik](https://www.getdbt.com/pricing), [Admin API](https://github.com/dbt-labs/docs.getdbt.com/blob/current/website/docs/docs/dbt-apis/admin-api.md).
