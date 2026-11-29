@@ -47,6 +47,9 @@ models:
 
   - name: dim_source
     description: Wymiar źródła ruchu z kanałem; jeden wiersz = oryginalna para source / medium z GA4 i HubSpot.
+    # warstwa semantyczna
+    semantic_model:
+      enabled: true
     data_tests:
       # generic z paczki: nowe źródło bez kanału (poza znanym (not set)) czeka na regułę albo alias
       - dbt_utils.expression_is_true:
@@ -56,12 +59,23 @@ models:
             severity: warn
     columns:
       - name: source_medium
+        # warstwa semantyczna
+        entity:
+          type: primary
+          name: source
         data_tests:
           # generic wbudowany
           - unique
           # generic wbudowany
           - not_null
+      # warstwa semantyczna
+      - name: source_clean
+        dimension:
+          type: categorical
       - name: channel
+        # warstwa semantyczna
+        dimension:
+          type: categorical
         data_tests:
           # generic wbudowany: tylko kanały z instrukcji case w dim_source.sql
           - accepted_values:
@@ -138,8 +152,9 @@ models:
                 field: date_day
       - name: source_medium
         # warstwa semantyczna
-        dimension:
-          type: categorical
+        entity:
+          type: foreign
+          name: source
         data_tests:
           # generic wbudowany: źródło prawdziwego leada istnieje w wymiarze źródła; dim_source pomija źródła testowe
           - relationships:
