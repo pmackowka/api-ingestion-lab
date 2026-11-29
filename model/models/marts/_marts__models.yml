@@ -190,6 +190,11 @@ models:
         type: simple
         label: Faktury netto
         agg: sum
+      - name: invoiced_amount_gross
+        description: Zafakturowana kwota brutto w PLN.
+        type: simple
+        label: Faktury brutto
+        agg: sum
       - name: paid_amount
         description: Suma wpłat w PLN po kursie faktury.
         type: simple
