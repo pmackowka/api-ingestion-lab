@@ -170,11 +170,12 @@ models:
     # warstwa semantyczna
     metrics:
       - name: leads
-        description: Liczba leadów (kontaktów); leady testowe odfiltruj wymiarem is_test_lead.
+        description: Liczba leadów (kontaktów) bez leadów testowych.
         type: simple
         label: Leady
         agg: count
         expr: contact_id
+        filter: "not {{ Dimension('lead__is_test_lead') }}"
       - name: won_deals
         description: Liczba wygranych deali.
         type: simple
