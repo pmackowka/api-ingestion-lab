@@ -38,12 +38,18 @@ gcloud iam service-accounts add-iam-policy-binding $SA --project=$PROJECT --memb
 # 7. ADC = poświadczenia, które biblioteki Google biorą automatycznie. Od teraz każdy skrypt działa jako konto usługi.
 #    Zakresy: cloud-platform (BigQuery), analytics.readonly (etap 3, GA4), webmasters.readonly (etap 4, Search Console).
 #    Nowy zakres = to samo logowanie jeszcze raz z pełną listą.
-gcloud auth application-default login --impersonate-service-account=$SA \
+#    CLOUDSDK_CONFIG: osobny katalog gcloud tego repo — logowanie ADC w innym projekcie go nie nadpisze.
+CLOUDSDK_CONFIG=~/.config/gcloud-api-ingestion-lab gcloud auth application-default login --impersonate-service-account=$SA \
   --scopes="https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/analytics.readonly,https://www.googleapis.com/auth/webmasters.readonly"
 
-# 8. Kontrola: zwraca token = ADC działa.
-gcloud auth application-default print-access-token > /dev/null && echo "ADC OK"
+# 8. gcp.env (w .gitignore, bez sekretów): ścieżka do ADC tego repo dla `uv run --env-file gcp.env`.
+echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/.config/gcloud-api-ingestion-lab/application_default_credentials.json" > gcp.env
+
+# 9. Kontrola: zwraca token = ADC działa.
+CLOUDSDK_CONFIG=~/.config/gcloud-api-ingestion-lab gcloud auth application-default print-access-token > /dev/null && echo "ADC OK"
 ```
+
+Dlaczego osobny katalog: domyślne ADC (`~/.config/gcloud/application_default_credentials.json`) jest jedno na komputer, więc `gcloud auth application-default login` w dowolnym innym projekcie podmienia tożsamość i zakresy tego repo — ingest GA4 dostaje wtedy `403`. Biblioteki Google czytają najpierw `GOOGLE_APPLICATION_CREDENTIALS`, dlatego komendy lokalne uruchamiasz z `uv run --env-file gcp.env`. Osobny plik, a nie główny `.env`, bo ten trzyma tokeny HubSpot i Odoo, których ingesty Google i dbt nie potrzebują.
 
 Datasety powstają same przy pierwszym uruchomieniu, w lokalizacji `EU` (`LOCATION` w [`common/bigquery.py`](../common/bigquery.py)). Lokalizacji datasetu nie da się zmienić po utworzeniu — jeśli istnieje w innej, skrypt przerwie z błędem.
 
