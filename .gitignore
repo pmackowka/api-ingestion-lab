@@ -18,3 +18,7 @@ model/target/
 model/logs/
 model/dbt_packages/
 model/.user.yml
+
+# Airflow (lokalnie w Dockerze)
+airflow/logs/
+airflow/config/
