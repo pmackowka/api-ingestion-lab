@@ -1,6 +1,6 @@
 # Orkiestracja w GitHub Actions — porównanie wariantów
 
-Dotyczy [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml): jak ułożyć codzienny ingest kilku niezależnych źródeł (NBP, pogoda, GA4, Search Console, HubSpot, święta, sitemapa), a potem transformację w dbt, która potrzebuje ich wszystkich. Gdzie w ogóle uruchamiać ingest (GitHub Actions, Cloud Run, Airflow…) — [sekcja niżej](#gdzie-uruchamiać-ingest), a dlaczego nie dbt Cloud — [ostatnia sekcja](#dbt-cloud-zamiast-joba-dbt).
+Dotyczy [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml): jak ułożyć codzienny ingest kilku niezależnych źródeł (NBP, pogoda, GA4, Search Console, HubSpot, święta, sitemapa), a potem transformację w dbt, która potrzebuje ich wszystkich. Gdzie w ogóle uruchamiać ingest (GitHub Actions, Cloud Run, Airflow…) — [sekcja niżej](#gdzie-uruchamiać-ingest), dlaczego nie dbt Cloud — [sekcja dbt Cloud](#dbt-cloud-zamiast-joba-dbt), a jak uruchomić Airflow lokalnie — [ostatnia sekcja](#airflow-lokalnie--jak-uruchomić).
 
 ## Warianty
 
@@ -66,3 +66,22 @@ dbt Cloud uruchamia tylko dbt, nie ingest w Pythonie — mógłby zastąpić wy�
 Wniosek: na darmowym planie dbt Cloud dokłada klucz JSON i rozjeżdża zależność ingest → dbt, a niczego nie daje w zamian, bo `dbt build` w GitHub Actions działa już na WIF. Warstwa semantyczna działa lokalnie przez `mf` ([`model/README.md`](../model/README.md#warstwa-semantyczna)).
 
 Źródła: [plany i limity](https://docs.getdbt.com/docs/platform/billing/plans-and-billing), [cennik](https://www.getdbt.com/pricing), [Admin API](https://github.com/dbt-labs/docs.getdbt.com/blob/current/website/docs/docs/dbt-apis/admin-api.md).
+
+## Airflow lokalnie — jak uruchomić
+
+Airflow w tym repo uczy orkiestracji na Macu, bez płatnego Cloud Composer. Sprawdzone 2026-11-30:
+
+1. **Oficjalny `docker-compose.yaml`** — plik od projektu Apache Airflow stawia osobne kontenery: scheduler, dag-processor, api-server, worker, triggerer, Postgres i Redis (CeleryExecutor). Dokumentacja zastrzega, że to wariant do nauki; na produkcję poleca Kubernetes z Helm chartem.
+2. **Astro CLI** — otwartoźródłowe narzędzie firmy Astronomer (komercyjny dostawca Airflow): `astro dev init` i `astro dev start` generują projekt i uruchamiają go w kontenerach z obrazu Astro Runtime, czyli dystrybucji Airflow od Astronomera. To nakładka na Dockera albo Podmana, ułatwiająca też wdrożenie do płatnej chmury Astro.
+3. **`airflow standalone`** — `uvx apache-airflow standalone` uruchamia cały Airflow jednym poleceniem bez Dockera, z bazą SQLite i wygenerowanym hasłem administratora. Konfiguracja jest ta sama, ale komponenty nie działają jako osobne usługi, więc wariant najmniej przypomina produkcję.
+
+| | Oficjalny compose — wybrany | Astro CLI | Standalone |
+|---|---|---|---|
+| Kto utrzymuje | Apache Airflow | Astronomer | Apache Airflow |
+| Airflow | czysty Apache Airflow | Astro Runtime | czysty, z PyPI |
+| Wymaga | Docker z co najmniej 4 GB RAM (zalecane 8) | Docker albo Podman, `brew install astro` | tylko `uv` |
+| Podobieństwo do produkcji | wysokie: osobne usługi, Postgres | wysokie | niskie: jeden proces, SQLite |
+
+Dlaczego compose: czysty Airflow (ten sam co w Cloud Composer), osobne usługi jak na produkcji i osobny projekt compose (`docker compose -p airflow`), odizolowany od n8n i Odoo. Koszt: 7 kontenerów — przy 8 GB dla Dockera Odoo lepiej na ten czas zatrzymać.
+
+Źródła: [Running Airflow in Docker](https://airflow.apache.org/docs/apache-airflow/stable/howto/docker-compose/index.html), [instalacja i standalone](https://airflow.apache.org/docs/apache-airflow/stable/installation/index.html), [Astro CLI](https://www.astronomer.io/docs/astro/astro-architecture).
