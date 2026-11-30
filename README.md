@@ -1,5 +1,7 @@
 # api-ingestion-lab
 
+[![License: MIT](https://img.shields.io/github/license/pmackowka/api-ingestion-lab)](LICENSE)
+
 Pobieranie danych z API w Pythonie i ładowanie ich do BigQuery — projekt do nauki inżynierii danych. Każde źródło to osobny pipeline we własnym folderze. Kierunek: ruch i wyszukiwanie (GA4, Search Console z artykułami z sitemapy) → lead w CRM → faktura w ERP → przychód w PLN, z kontekstem dnia (kurs NBP, pogoda, święta).
 
 ## Wynik
