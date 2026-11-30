@@ -59,3 +59,9 @@ with DAG(
         bash_command=f"uv run --frozen python -m holidays.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
         cwd=REPO,
     )
+
+    sitemap = BashOperator(
+        task_id="sitemap",
+        bash_command=f"uv run --frozen python -m sitemap.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
+        cwd=REPO,
+    )
