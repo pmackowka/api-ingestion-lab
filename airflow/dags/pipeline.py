@@ -27,3 +27,9 @@ with DAG(
         bash_command=f"uv run --frozen python -m nbp.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
         cwd=REPO,
     )
+
+    weather = BashOperator(
+        task_id="weather",
+        bash_command=f"uv run --frozen python -m weather.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
+        cwd=REPO,
+    )
