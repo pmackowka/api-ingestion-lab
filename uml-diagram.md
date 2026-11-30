@@ -364,3 +364,98 @@ sequenceDiagram
 | 10 | `mf` wypisuje tabelę, którą agent czyta z wyjścia terminala. Długie wyniki trzeba ograniczać (`--limit`). | Jak krok 9 bez planu płatnego, tylko w `dw_prod`. |
 | 11 | Agent odpowiada liczbami. Może dopytać, powtarzając kroki 6–10. | Agent dostaje wynik jako dane strukturalne, nie tekst z terminala. |
 | 12 | — | Agent odpowiada liczbami. Te same metryki widzą w tym czasie Power BI, arkusze i API. |
+
+# Diagram wdrożenia i sekwencji UML: Airflow lokalnie (MacBook → Docker → API → BigQuery)
+
+Gdzie co leży i jak biegnie jedno zadanie DAG-a `pipeline` (`airflow/dags/pipeline.py`) uruchomione w Dockerze na Macu. Odpowiednik nocnego `pipeline.yml` z GitHub Actions — tam kod przychodzi z `checkout`, a poświadczenia z WIF.
+
+## Gdzie co leży
+
+```mermaid
+flowchart LR
+    subgraph MAC["MacBook (host)"]
+        U(["Użytkownik: Cursor, terminal, przeglądarka"])
+        REPO["repo api-ingestion-lab<br/>ingesty, common/, model/, uv.lock"]
+        DAGS["airflow/dags/pipeline.py"]
+        LOGS["airflow/logs/"]
+        AENV["airflow/.env<br/>AIRFLOW_UID, FERNET_KEY"]
+        ADC["~/.config/gcloud-api-ingestion-lab/<br/>application_default_credentials.json"]
+    end
+    subgraph DOCKER["Docker: projekt compose airflow"]
+        API_SRV["airflow-apiserver<br/>localhost:8080"]
+        PROC["airflow-dag-processor"]
+        SCHED["airflow-scheduler"]
+        REDIS[("redis<br/>kolejka zadań")]
+        WORKER["airflow-worker<br/>BashOperator → uv run<br/>venv: /home/airflow/venv"]
+        PG[("postgres<br/>stan DAG-ów, Variables")]
+    end
+    subgraph EXT["Internet"]
+        IAM["Google IAM Credentials<br/>token ingest-runner"]
+        APIS["API źródeł<br/>NBP, Open-Meteo, GA4, Search Console, HubSpot…"]
+        BQ[("BigQuery<br/>raw_*")]
+    end
+    U -->|"zapis DAG-a"| DAGS
+    U -->|"interfejs, Variables"| API_SRV
+    DAGS -.->|"montowanie /opt/airflow/dags"| PROC
+    REPO -.->|"montowanie /opt/api-ingestion-lab"| WORKER
+    ADC -.->|"montowanie tylko do odczytu"| WORKER
+    AENV -.->|"env_file: klucz szyfrowania"| PG
+    WORKER -.->|"logi zadań"| LOGS
+    PROC --> PG
+    SCHED --> PG
+    SCHED --> REDIS
+    REDIS --> WORKER
+    WORKER --> PG
+    API_SRV --> PG
+    WORKER --> IAM
+    WORKER --> APIS
+    WORKER --> BQ
+```
+
+Linie przerywane to montowania plików z Maca do kontenerów (`volumes`, `env_file` w `airflow/docker-compose.yaml`), ciągłe — ruch sieciowy. Klucz Fernet trafia do wszystkich usług Airflow, a szyfruje Variables zapisywane w `postgres`.
+
+## Jak biegnie jedno zadanie (przykład: `ga4`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Użytkownik
+    box transparent MacBook
+        participant F as airflow/dags, repo, ADC
+    end
+    box transparent Docker: projekt airflow
+        participant P as dag-processor
+        participant S as scheduler
+        participant DB as postgres
+        participant Q as redis
+        participant W as worker
+    end
+    participant G as Google: IAM i GA4 Data API
+    participant BQ as BigQuery: raw_ga4
+    U->>F: zapis pipeline.py w Cursorze
+    P->>F: odczyt /opt/airflow/dags (montowanie)
+    P->>DB: zserializowany DAG: zadania i harmonogram
+    S->>DB: o 1:41 Europe/Warsaw (albo Trigger w UI) nowy przebieg DAG-a
+    S->>Q: zadanie ga4 w kolejce
+    Q-->>W: worker bierze zadanie
+    W->>F: uv run python -m ga4.ingest w /opt/api-ingestion-lab, ADC z montowania
+    W->>G: token konta ingest-runner (impersonation), potem runReport
+    G-->>W: wiersze dzień × source × medium
+    W->>BQ: load i podmiana 7 dni (jak w GitHub Actions)
+    W->>DB: stan zadania: success albo failed
+    W->>F: log zadania w airflow/logs
+    U->>DB: localhost:8080 przez apiserver: stan i log przebiegu
+    Note over W,DB: zadanie hubspot dodatkowo czyta Variable HUBSPOT_ACCESS_TOKEN z postgres (odszyfrowaną kluczem Fernet) i dostaje ją jako zmienną środowiskową
+```
+
+| # | Co się dzieje |
+|:-:|---|
+| 1 | Użytkownik zapisuje DAG na Macu. Folder `airflow/dags` jest zamontowany w kontenerach, więc nic nie trzeba kopiować ani budować. |
+| 2–3 | `dag-processor` co chwilę czyta folder DAG-ów i zapisuje w `postgres` strukturę grafu. Błąd składni ląduje w `airflow dags list-import-errors`. |
+| 4 | `scheduler` tworzy przebieg o 1:41 (`CronTriggerTimetable`) albo po kliknięciu Trigger. DAG musi być odpauzowany. |
+| 5–6 | Zadanie trafia do kolejki w `redis` (CeleryExecutor), a wolny `worker` je pobiera. Przy kilku workerach zadania biegną równolegle. |
+| 7 | `BashOperator` uruchamia to samo polecenie co krok macierzy w `pipeline.yml`. Kod pochodzi z zamontowanego repo, zależności z `/home/airflow/venv` w kontenerze, a nie z `.venv` na Macu. |
+| 8 | Biblioteka Google czyta zamontowane ADC i wymienia je w IAM na godzinny token `ingest-runner` z zakresami GA4, Search Console i BigQuery. |
+| 9–10 | Ingest zapisuje dane jak przy uruchomieniu z terminala: schowek `_staging_*` i podmiana zakresu w `raw_*`. |
+| 11–12 | Stan zadania trafia do `postgres`, log do `airflow/logs` na Macu (w `.gitignore`). |
+| 13 | Interfejs (`apiserver`) pokazuje graf, stany i logi z `postgres` i `airflow/logs`. |
