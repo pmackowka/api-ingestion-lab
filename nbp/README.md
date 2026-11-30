@@ -8,13 +8,13 @@ Diagram sekwencji UML jednego uruchomienia: [`uml-diagram.md`](uml-diagram.md).
 
 ```bash
 # Backfill od 2025 roku — pierwsze uruchomienie albo po wygaśnięciu tabeli w sandboxie.
-uv run python -m nbp.ingest --project api-ingestion-lab-bq --start 2025-01-01
+uv run --env-file gcp.env python -m nbp.ingest --project api-ingestion-lab-bq --start 2025-01-01
 
 # Codzienny przyrost: podmienia dziś i 7 dni wstecz. Po dłuższej przerwie podaj --start.
-uv run python -m nbp.ingest --project api-ingestion-lab-bq --lookback-days 7
+uv run --env-file gcp.env python -m nbp.ingest --project api-ingestion-lab-bq --lookback-days 7
 
 # Ponowne załadowanie jednego okresu; reszta tabeli bez zmian.
-uv run python -m nbp.ingest --project api-ingestion-lab-bq --start 2026-01-01 --end 2026-03-31
+uv run --env-file gcp.env python -m nbp.ingest --project api-ingestion-lab-bq --start 2026-01-01 --end 2026-03-31
 ```
 
 ## Konfiguracja
@@ -25,7 +25,7 @@ Najpierw [„Wspólne środowisko”](../docs/konfiguracja.md#wspólne-środowis
 PROJECT=api-ingestion-lab-bq
 
 # 1. Backfill: dataset raw_nbp i tabela powstają same.
-uv run python -m nbp.ingest --project $PROJECT --start 2025-01-01
+uv run --env-file gcp.env python -m nbp.ingest --project $PROJECT --start 2025-01-01
 
 # 2. Kontrola duplikatów: obie liczby równe (klucz: dzień + waluta).
 bq query --use_legacy_sql=false "SELECT COUNT(*), COUNT(DISTINCT FORMAT('%t|%s', effective_date, currency_code)) FROM \`$PROJECT.raw_nbp.exchange_rates_a\`"

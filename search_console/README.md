@@ -19,11 +19,11 @@ gcloud services enable searchconsole.googleapis.com --project=$PROJECT
 #    ingest-runner@$PROJECT.iam.gserviceaccount.com, uprawnienia: Ograniczone.
 
 # 3. Backfill (Search Console trzyma 16 miesięcy — starsze dni nie wrócą) i kontrola duplikatów.
-uv run python -m search_console.ingest --project $PROJECT --site $SITE --start 2025-01-01
+uv run --env-file gcp.env python -m search_console.ingest --project $PROJECT --site $SITE --start 2025-01-01
 bq query --use_legacy_sql=false "SELECT COUNT(*), COUNT(DISTINCT FORMAT('%t|%s|%s', report_date, country, device)) FROM \`$PROJECT.raw_search_console.search_daily\`"
 
 # 4. Codzienny przyrost: ostatnie dni są wstępne i zmieniają się wstecz.
-uv run python -m search_console.ingest --project $PROJECT --site $SITE --lookback-days 7
+uv run --env-file gcp.env python -m search_console.ingest --project $PROJECT --site $SITE --lookback-days 7
 
 # 5. Testy (bez sieci i bez GCP).
 uv run pytest search_console

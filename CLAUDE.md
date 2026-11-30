@@ -36,10 +36,10 @@ ma wspólny interfejs CLI z `common/cli.py` (`--project`, `--start`/`--lookback-
 Sprzątanie po zakończeniu projektu (konto HubSpot jest tymczasowe) — przypomnij Piotrowi:
 1. `npm uninstall -g @hubspot/cli` i usunięcie `~/.hscli/` (osobisty klucz dostępu CLI).
 2. Usunięcie `.env` z tokenem, sekretu `HUBSPOT_ACCESS_TOKEN` w GitHub, konta testowego, projektu aplikacji i klucza osobistego w HubSpot.
-3. Usunięcie reguły `Bash(uv run --env-file .env python -m hubspot.*)` z `.claude/settings.local.json` — przywraca blokadę
+3. Usunięcie reguły `Bash(uv run --env-file .env --env-file gcp.env python -m hubspot.*)` z `.claude/settings.local.json` — przywraca blokadę
    uruchamiania przez Claude Code kodu, który czyta tokeny z `.env`.
 4. Odoo: `docker compose -p odoo down -v` (tylko projekt `odoo`, n8n w Dockerze zostaje), usunięcie `ODOO_API_KEY` z `.env`
-   i reguły `Bash(uv run --env-file .env python -m odoo.*)` z `.claude/settings.local.json`.
+   i reguły `Bash(uv run --env-file .env --env-file gcp.env python -m odoo.*)` z `.claude/settings.local.json`.
 
 ## Struktura
 
@@ -66,9 +66,9 @@ Sprzątanie po zakończeniu projektu (konto HubSpot jest tymczasowe) — przypom
 uv sync                                                            # zależności
 uv run pytest                                                      # wszystkie testy (to samo co CI)
 uv run pytest nbp                                                  # testy jednego folderu
-uv run python -m nbp.ingest --project api-ingestion-lab-bq --start 2025-01-01   # backfill NBP
-uv run python -m nbp.ingest --project api-ingestion-lab-bq --lookback-days 7     # przyrost NBP
-uv run python -m weather.ingest --project api-ingestion-lab-bq --lookback-days 7 # przyrost pogody
+uv run --env-file gcp.env python -m nbp.ingest --project api-ingestion-lab-bq --start 2025-01-01   # backfill NBP
+uv run --env-file gcp.env python -m nbp.ingest --project api-ingestion-lab-bq --lookback-days 7     # przyrost NBP
+uv run --env-file gcp.env python -m weather.ingest --project api-ingestion-lab-bq --lookback-days 7 # przyrost pogody
 ```
 
 Zmiana zależności → commit razem z `uv.lock` (CI leci na `--frozen`).

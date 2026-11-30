@@ -6,10 +6,10 @@ Lista adresów pmdata.pl z tytułem i datą publikacji artykułu: wymiar strony 
 
 ```bash
 # Pełna migawka: zakres dat z CLI jest ignorowany, każde uruchomienie pobiera całą sitemapę.
-uv run python -m sitemap.ingest --project api-ingestion-lab-bq
+uv run --env-file gcp.env python -m sitemap.ingest --project api-ingestion-lab-bq
 
 # To samo wywołanie co w pipeline.yml (wspólny interfejs CLI).
-uv run python -m sitemap.ingest --project api-ingestion-lab-bq --lookback-days 7
+uv run --env-file gcp.env python -m sitemap.ingest --project api-ingestion-lab-bq --lookback-days 7
 ```
 
 ## Konfiguracja
@@ -20,7 +20,7 @@ Najpierw [„Wspólne środowisko”](../docs/konfiguracja.md#wspólne-środowis
 PROJECT=api-ingestion-lab-bq
 
 # 1. Ładowanie: dataset raw_sitemap i tabela powstają same.
-uv run python -m sitemap.ingest --project $PROJECT
+uv run --env-file gcp.env python -m sitemap.ingest --project $PROJECT
 
 # 2. Kontrola duplikatów: obie liczby równe (klucz: adres).
 bq query --use_legacy_sql=false "SELECT COUNT(*), COUNT(DISTINCT url) FROM \`$PROJECT.raw_sitemap.pages\`"

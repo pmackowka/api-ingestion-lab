@@ -8,10 +8,10 @@ Diagram sekwencji UML jednego uruchomienia: [`uml-diagram.md`](uml-diagram.md).
 
 ```bash
 # Backfill od 2025 roku — wszystkie miasta w jednym zapytaniu.
-uv run python -m weather.ingest --project api-ingestion-lab-bq --start 2025-01-01
+uv run --env-file gcp.env python -m weather.ingest --project api-ingestion-lab-bq --start 2025-01-01
 
 # Codzienny przyrost: podmienia ostatnie 8 dni, łapie korekty modelu.
-uv run python -m weather.ingest --project api-ingestion-lab-bq --lookback-days 7
+uv run --env-file gcp.env python -m weather.ingest --project api-ingestion-lab-bq --lookback-days 7
 ```
 
 ## Konfiguracja
@@ -22,7 +22,7 @@ Najpierw [„Wspólne środowisko”](../docs/konfiguracja.md#wspólne-środowis
 PROJECT=api-ingestion-lab-bq
 
 # 1. Backfill: dataset raw_weather i tabela powstają same.
-uv run python -m weather.ingest --project $PROJECT --start 2025-01-01
+uv run --env-file gcp.env python -m weather.ingest --project $PROJECT --start 2025-01-01
 
 # 2. Kontrola duplikatów: obie liczby równe (klucz: dzień + miasto).
 bq query --use_legacy_sql=false "SELECT COUNT(*), COUNT(DISTINCT FORMAT('%t|%s', weather_date, location_id)) FROM \`$PROJECT.raw_weather.daily_weather\`"

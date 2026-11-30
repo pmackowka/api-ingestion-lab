@@ -8,11 +8,11 @@ Wersje: dbt 2.0.11, `dbt_utils` 1.4.1 (`package-lock.yml`). Poświadczenia z ADC
 
 ```bash
 cd model
-uv run --group dbt dbt deps                              # dbt_utils
-uv run --group dbt dbt build                             # modele + testy, target dev → dw_dev
-uv run --group dbt dbt build --select int_deal_revenue+  # model i wszystko, co z niego korzysta
-uv run --group dbt dbt test --select "test_type:unit"    # tylko unit testy (to samo co CI)
-uv run --group dbt dbt show --select fct_leads           # podgląd wyniku bez zapisu
+uv run --env-file ../gcp.env --group dbt dbt deps                              # dbt_utils
+uv run --env-file ../gcp.env --group dbt dbt build                             # modele + testy, target dev → dw_dev
+uv run --env-file ../gcp.env --group dbt dbt build --select int_deal_revenue+  # model i wszystko, co z niego korzysta
+uv run --env-file ../gcp.env --group dbt dbt test --select "test_type:unit"    # tylko unit testy (to samo co CI)
+uv run --env-file ../gcp.env --group dbt dbt show --select fct_leads           # podgląd wyniku bez zapisu
 ```
 
 | Target | Dataset | Kto uruchamia |
@@ -52,8 +52,8 @@ Metryki są zdefiniowane raz w [`_marts__models.yml`](models/marts/_marts__model
 
 ```bash
 cd model
-mf() { uvx --from "dbt-metricflow[dbt-bigquery]" mf "$@"; }
-uv run --group dbt dbt parse                                         # YAML → semantic_manifest.json
+mf() { uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]" mf "$@"; }
+uv run --env-file ../gcp.env --group dbt dbt parse                                         # YAML → semantic_manifest.json
 mf validate-configs                                                  # semantyka + zapytania próbne w BigQuery
 mf list metrics                                                      # metryki z wymiarami
 mf list dimensions --metrics leads,won_amount                        # wymiary wspólne dla metryk

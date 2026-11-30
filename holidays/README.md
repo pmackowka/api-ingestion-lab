@@ -6,14 +6,14 @@ Dni wolne od pracy w Polsce do `is_holiday` w `dim_date`: wyjaśniają spadki ru
 
 ```bash
 # Backfill od 2025 roku — pierwsze uruchomienie albo po wygaśnięciu tabeli w sandboxie.
-uv run python -m holidays.ingest --project api-ingestion-lab-bq --start 2025-01-01
+uv run --env-file gcp.env python -m holidays.ingest --project api-ingestion-lab-bq --start 2025-01-01
 
 # Codzienne uruchomienie: zakres rozszerzany do pełnych lat, więc przeładowuje bieżący rok
 # (na przełomie roku — oba lata).
-uv run python -m holidays.ingest --project api-ingestion-lab-bq --lookback-days 7
+uv run --env-file gcp.env python -m holidays.ingest --project api-ingestion-lab-bq --lookback-days 7
 
 # Rok z wyprzedzeniem, np. do planowania.
-uv run python -m holidays.ingest --project api-ingestion-lab-bq --start 2027-01-01 --end 2027-12-31
+uv run --env-file gcp.env python -m holidays.ingest --project api-ingestion-lab-bq --start 2027-01-01 --end 2027-12-31
 ```
 
 ## Konfiguracja
@@ -24,7 +24,7 @@ Najpierw [„Wspólne środowisko”](../docs/konfiguracja.md#wspólne-środowis
 PROJECT=api-ingestion-lab-bq
 
 # 1. Backfill: dataset raw_holidays i tabela powstają same.
-uv run python -m holidays.ingest --project $PROJECT --start 2025-01-01
+uv run --env-file gcp.env python -m holidays.ingest --project $PROJECT --start 2025-01-01
 
 # 2. Kontrola duplikatów: obie liczby równe (klucz: dzień).
 bq query --use_legacy_sql=false "SELECT COUNT(*), COUNT(DISTINCT holiday_date) FROM \`$PROJECT.raw_holidays.public_holidays\`"

@@ -19,11 +19,11 @@ gcloud services enable analyticsdata.googleapis.com --project=$PROJECT
 #    ingest-runner@$PROJECT.iam.gserviceaccount.com, rola: Widz. Rola w GCP nie daje dostępu do GA4.
 
 # 3. Backfill i kontrola duplikatów (obie liczby równe).
-uv run python -m ga4.ingest --project $PROJECT --property $PROPERTY --start 2025-01-01
+uv run --env-file gcp.env python -m ga4.ingest --project $PROJECT --property $PROPERTY --start 2025-01-01
 bq query --use_legacy_sql=false "SELECT COUNT(*), COUNT(DISTINCT FORMAT('%t|%s|%s', report_date, session_source, session_medium)) FROM \`$PROJECT.raw_ga4.traffic_daily\`"
 
 # 4. Codzienny przyrost: GA4 przetwarza dane do ok. 48 h, więc ostatnie dni rosną.
-uv run python -m ga4.ingest --project $PROJECT --property $PROPERTY --lookback-days 7
+uv run --env-file gcp.env python -m ga4.ingest --project $PROJECT --property $PROPERTY --lookback-days 7
 
 # 5. Testy (bez sieci i bez GCP).
 uv run pytest ga4

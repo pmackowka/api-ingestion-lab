@@ -23,8 +23,8 @@ docker compose -f odoo/docker-compose.yml exec web odoo --db_host db -r odoo -w 
 printf 'ODOO_API_KEY=%s\n' "$(pbpaste)" >> .env
 
 # 4. Faktury i płatności za całą historię, potem migawka do BigQuery. Drugie uruchomienie generatora nie dubluje.
-uv run --env-file .env python -m odoo.generate --project $PROJECT --start 2025-01-01
-uv run --env-file .env python -m odoo.ingest --project $PROJECT --lookback-days 7
+uv run --env-file .env --env-file gcp.env python -m odoo.generate --project $PROJECT --start 2025-01-01
+uv run --env-file .env --env-file gcp.env python -m odoo.ingest --project $PROJECT --lookback-days 7
 
 # 5. Testy (bez sieci i bez GCP).
 uv run pytest odoo

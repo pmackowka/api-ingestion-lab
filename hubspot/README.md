@@ -31,8 +31,8 @@ printf 'HUBSPOT_ACCESS_TOKEN=%s\n' "$(pbpaste)" > .env && chmod 600 .env && head
 pbpaste | gh secret set HUBSPOT_ACCESS_TOKEN
 
 # 7. Leady i deale za całą historię GA4, potem migawka kontaktów i deali do BigQuery. Drugie uruchomienie generatora nie dubluje.
-uv run --env-file .env python -m hubspot.generate --project $PROJECT --start 2025-01-01
-uv run --env-file .env python -m hubspot.ingest --project $PROJECT --lookback-days 7
+uv run --env-file .env --env-file gcp.env python -m hubspot.generate --project $PROJECT --start 2025-01-01
+uv run --env-file .env --env-file gcp.env python -m hubspot.ingest --project $PROJECT --lookback-days 7
 
 # 8. Testy (bez sieci i bez GCP).
 uv run pytest hubspot
