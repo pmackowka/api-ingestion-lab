@@ -33,3 +33,9 @@ with DAG(
         bash_command=f"uv run --frozen python -m weather.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
         cwd=REPO,
     )
+
+    ga4 = BashOperator(
+        task_id="ga4",
+        bash_command=f"uv run --frozen python -m ga4.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS} --property 539646739",
+        cwd=REPO,
+    )
