@@ -5,6 +5,8 @@ from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, CronTriggerTimetable
 
 REPO = "/opt/api-ingestion-lab"
+PROJECT = "api-ingestion-lab-bq"
+LOOKBACK_DAYS = 7
 
 with DAG(
     dag_id="pipeline",
@@ -17,5 +19,11 @@ with DAG(
     uv_sync = BashOperator(
         task_id="uv_sync",
         bash_command="uv sync --frozen --group dbt",
+        cwd=REPO,
+    )
+
+    nbp = BashOperator(
+        task_id="nbp",
+        bash_command=f"uv run --frozen python -m nbp.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
         cwd=REPO,
     )
