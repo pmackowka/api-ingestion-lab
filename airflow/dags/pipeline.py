@@ -53,3 +53,9 @@ with DAG(
         env={"HUBSPOT_ACCESS_TOKEN": "{{ var.value.HUBSPOT_ACCESS_TOKEN }}"},
         append_env=True,
     )
+
+    holidays = BashOperator(
+        task_id="holidays",
+        bash_command=f"uv run --frozen python -m holidays.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
+        cwd=REPO,
+    )
