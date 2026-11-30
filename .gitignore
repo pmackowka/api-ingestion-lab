@@ -6,6 +6,7 @@ __pycache__/
 
 # Sekrety i poświadczenia — nigdy do repo
 .env
+gcp.env
 *.json.key
 credentials*.json
 service-account*.json
