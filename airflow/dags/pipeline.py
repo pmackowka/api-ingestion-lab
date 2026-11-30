@@ -1,7 +1,10 @@
 """Codzienny ingest wszystkich źródeł i dbt — odpowiednik .github/workflows/pipeline.yml."""
 
 import pendulum
+from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, CronTriggerTimetable
+
+REPO = "/opt/api-ingestion-lab"
 
 with DAG(
     dag_id="pipeline",
@@ -11,4 +14,8 @@ with DAG(
     max_active_runs=1,
     tags=["ingest", "dbt"],
 ):
-    pass
+    uv_sync = BashOperator(
+        task_id="uv_sync",
+        bash_command="uv sync --frozen --group dbt",
+        cwd=REPO,
+    )
