@@ -62,3 +62,15 @@ jobs:
 
       - name: dbt unit tests
         run: uv run --frozen --group dbt dbt test --select "test_type:unit"
+
+      # warstwa semantyczna
+      - name: dbt parse (prod)
+        env:
+          DBT_TARGET: prod
+        run: uv run --frozen --group dbt dbt parse
+
+      # warstwa semantyczna
+      - name: MetricFlow validate-configs (prod)
+        env:
+          DBT_TARGET: prod
+        run: uvx --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf validate-configs
