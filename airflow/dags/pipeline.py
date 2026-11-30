@@ -39,3 +39,9 @@ with DAG(
         bash_command=f"uv run --frozen python -m ga4.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS} --property 539646739",
         cwd=REPO,
     )
+
+    search_console = BashOperator(
+        task_id="search_console",
+        bash_command=f"uv run --frozen python -m search_console.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS} --site sc-domain:pmdata.pl",
+        cwd=REPO,
+    )
