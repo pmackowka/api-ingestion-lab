@@ -64,7 +64,7 @@ mf query --metrics leads --where "{{ TimeDimension('metric_time', 'day') }} >= '
 mf query --metrics leads,lead_to_won_rate --group-by source__channel --explain   # sam SQL, bez skanu danych
 ```
 
-Sprawdzone na czerwono (2026-11-29): `validate-configs` łapie nieistniejącą kolumnę w `expr` i nieznany wymiar w `filter` dopiero w etapach z hurtownią (nie z `--skip-dw`), a literówki w `numerator`/`denominator` metryki ratio nie łapie wcale — pada dopiero `mf query`.
+Sprawdzone na czerwono (2026-11-29): `validate-configs` łapie nieistniejącą kolumnę w `expr`, nieznany wymiar w `filter` i nieistniejącą metrykę w `numerator`/`denominator` metryki ratio dopiero w etapach z hurtownią — `--skip-dw` przepuszcza wszystkie trzy. Przy złej metryce w ratio komunikat jest nieczytelny (`LazyFormat object`), ale kod wyjścia to 1.
 
 ## Decyzje
 
