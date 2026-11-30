@@ -45,3 +45,11 @@ with DAG(
         bash_command=f"uv run --frozen python -m search_console.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS} --site sc-domain:pmdata.pl",
         cwd=REPO,
     )
+
+    hubspot = BashOperator(
+        task_id="hubspot",
+        bash_command=f"uv run --frozen python -m hubspot.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
+        cwd=REPO,
+        env={"HUBSPOT_ACCESS_TOKEN": "{{ var.value.HUBSPOT_ACCESS_TOKEN }}"},
+        append_env=True,
+    )
