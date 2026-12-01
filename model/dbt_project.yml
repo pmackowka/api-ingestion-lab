@@ -11,6 +11,9 @@ clean-targets:
 models:
   api_ingestion_lab:
     +static_analysis: strict
+    +persist_docs:
+      relation: true
+      columns: true
     staging:
       +materialized: view
     intermediate:
