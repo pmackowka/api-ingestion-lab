@@ -94,3 +94,10 @@ with DAG(
     uv_sync >> ingest
     ingest >> generate_leads
     ingest >> dbt_build >> dbt_source_freshness
+
+    watcher = BashOperator(
+        task_id="watcher",
+        bash_command="echo 'Co najmniej jedno zadanie padło' && exit 1",
+        trigger_rule=TriggerRule.ONE_FAILED,
+    )
+    [uv_sync, *ingest, generate_leads, dbt_build, dbt_source_freshness] >> watcher
