@@ -7,6 +7,8 @@ from airflow.sdk import DAG, CronTriggerTimetable, TriggerRule
 REPO = "/opt/api-ingestion-lab"
 PROJECT = "api-ingestion-lab-bq"
 LOOKBACK_DAYS = 7
+DBT = "uv run --frozen --group dbt dbt"
+DBT_PATHS = "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs"
 
 with DAG(
     dag_id="pipeline",
@@ -73,4 +75,10 @@ with DAG(
         env={"HUBSPOT_ACCESS_TOKEN": "{{ var.value.HUBSPOT_ACCESS_TOKEN }}"},
         append_env=True,
         trigger_rule=TriggerRule.ALL_DONE,
+    )
+
+    dbt_build = BashOperator(
+        task_id="dbt_build",
+        bash_command=f"{DBT} deps && {DBT} build --target prod {DBT_PATHS}",
+        cwd=f"{REPO}/model",
     )
