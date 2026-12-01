@@ -85,3 +85,22 @@ Airflow w tym repo uczy orkiestracji na Macu, bez płatnego Cloud Composer. Spra
 Dlaczego compose: czysty Airflow (ten sam co w Cloud Composer), osobne usługi jak na produkcji i osobny projekt compose (`docker compose -p airflow`), odizolowany od n8n i Odoo. Koszt: 7 kontenerów — przy 8 GB dla Dockera Odoo lepiej na ten czas zatrzymać.
 
 Źródła: [Running Airflow in Docker](https://airflow.apache.org/docs/apache-airflow/stable/howto/docker-compose/index.html), [instalacja i standalone](https://airflow.apache.org/docs/apache-airflow/stable/installation/index.html), [Astro CLI](https://www.astronomer.io/docs/astro/astro-architecture).
+
+## Airflow a GitHub Actions — wnioski z praktyki
+
+Ten sam potok w obu narzędziach: [`pipeline.yml`](../.github/workflows/pipeline.yml) i DAG [`airflow/dags/pipeline.py`](../airflow/dags/pipeline.py) (porównanie linia po linii w [`airflow/README.md`](../airflow/README.md#dag-pipeline-a-pipelineyml)). Stan 2026-12-01, po zbudowaniu i przetestowaniu obu.
+
+| Obszar | GitHub Actions | Airflow (lokalnie) |
+|---|---|---|
+| Status przebiegu | czerwony, gdy padnie dowolny job | liczony z zadań końcowych — z `ALL_DONE` na końcu awaria ingestu dawała `success`; potrzebne zadanie `watcher` (`ONE_FAILED`) |
+| Warunki uruchomienia | `needs` + `if: ${{ !cancelled() }}` | `>>` + `trigger_rule`; reguła działa per zadanie, więc `dbt_source_freshness` rusza nawet przy `upstream_failed` buildu |
+| Sekrety | `secrets.*` w ustawieniach repo | Variable szyfrowana kluczem Fernet, maskowana w logach i szablonach |
+| Poświadczenia GCP | WIF: token OIDC → konto `ingest-runner`, bez kluczy | zamontowane ADC z Maca; na produkcji konto usługi środowiska |
+| Środowisko zadań | świeży runner na każdy job, `uv sync` za każdym razem | wspólny kontener workera; venv znika przy odtworzeniu kontenera |
+| Ponowienie jednego kroku | „Re-run failed jobs” | „Clear” zadania i zadań zależnych, bez ponawiania reszty |
+| Backfill | ręcznie: ingest z `--start` | `catchup` i backfill po datach logicznych — ale nasze zadania liczą okno od dziś (`--lookback-days`), więc backfill powtórzyłby to samo okno |
+| Logi | przy przebiegu w GitHubie | na dysku workera; po zniknięciu kontenera przepadają bez remote logging |
+| Widok potoku | lista jobów | graf zależności, siatka przebiegów × zadań, czasy zadań |
+| Koszt i dostępność | 0 zł (publiczne repo), działa bez komputera | lokalnie: Mac i Docker muszą działać; Cloud Composer płatny także bez uruchomień |
+
+Wniosek: dla 7 niezależnych ingestów i jednego builda dbt GitHub Actions wystarcza i zostaje produkcyjnym harmonogramem. Airflow zaczyna się opłacać, gdy zadania używają daty logicznej (`{{ ds }}` zamiast okna od dziś) — wtedy backfill i ponowienie konkretnego dnia działają bez zmian w kodzie — albo gdy zależności przestają mieścić się w `needs`. Z Airflow do `pipeline.yml` nie trzeba nic przenosić: GitHub już oznacza przebieg jako nieudany i ma jedną definicję warunków na job.
