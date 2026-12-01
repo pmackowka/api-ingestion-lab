@@ -459,3 +459,65 @@ sequenceDiagram
 | 9–10 | Ingest zapisuje dane jak przy uruchomieniu z terminala: schowek `_staging_*` i podmiana zakresu w `raw_*`. |
 | 11–12 | Stan zadania trafia do `postgres`, log do `airflow/logs` na Macu (w `.gitignore`). |
 | 13 | Interfejs (`apiserver`) pokazuje graf, stany i logi z `postgres` i `airflow/logs`. |
+
+# Diagram sekwencji UML: pytania o dane w Slacku (n8n lokalnie, polling)
+
+Projekt etapu 11 — stan 2026-12-01, przed budową; diagram zmieniamy razem z każdą zmianą w workflow. n8n co minutę sam pyta Slacka o nowe wiadomości, więc Slack nie musi widzieć Maca (bez tunelu). Agent pisze SQL tylko na martach `dw_prod` jako konto tylko do odczytu.
+
+## Jak biegnie jedno pytanie
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Użytkownik
+    participant SL as Slack: kanał + bot
+    box transparent n8n (Docker na Macu)
+        participant T as Schedule Trigger
+        participant H as Slack: History
+        participant A as AI Agent
+        participant Q as BigQuery: Execute Query
+    end
+    participant L as model LLM
+    participant BQ as BigQuery: dw_prod
+    U->>SL: pytanie w języku naturalnym
+    T->>H: co minutę: nowe wiadomości?
+    H->>SL: conversations.history od ostatniego znacznika czasu
+    SL-->>H: nowe pytanie
+    H->>A: treść pytania
+    A->>L: pytanie + opis martów (tabele, kolumny)
+    L-->>A: SELECT … FROM dw_prod.…
+    A->>Q: SQL przez $fromAI()
+    Q->>BQ: zapytanie jako slack-reader (tylko odczyt)
+    BQ-->>Q: wiersze
+    Q-->>A: wynik
+    A->>L: wynik do podsumowania
+    L-->>A: odpowiedź po polsku
+    A->>SL: chat.postMessage w wątku pytania
+    SL-->>U: odpowiedź z liczbami
+    Note over T,H: opóźnienie odpowiedzi do 1 minuty — cena za brak publicznego adresu
+```
+
+| # | Co się dzieje |
+|:-:|---|
+| 1 | Użytkownik pisze pytanie na dedykowanym kanale, na którym jest bot. |
+| 2–4 | n8n co minutę pyta Slacka o wiadomości nowsze od ostatnio przeczytanej; Slack nic nie wysyła do Maca. Limit `conversations.history` dla aplikacji wewnętrznej z zapasem mieści jedno zapytanie na minutę. |
+| 5–7 | AI Agent przekazuje modelowi pytanie i opis martów; model zwraca SQL. Opisy tabel i kolumn pochodzą z `persist_docs` dbt. |
+| 8–11 | Node BigQuery wykonuje SQL jako `slack-reader`. Bezpieczeństwo daje IAM, nie prompt: konto widzi tylko `dw_prod` i nie może niczego zmienić. |
+| 12–15 | Model zamienia wiersze na zdanie z liczbami; n8n odpowiada w wątku pytania. |
+
+Alerty (np. poranne porównanie metryk z tym samym dniem tydzień wcześniej) dojdą później jako osobny workflow z tym samym kontem `slack-reader`.
+
+### Polling (krok 3) a webhook przez tunel ngrok
+
+Polling to krok 3: n8n sam pobiera nowe wiadomości (`conversations.history`). Webhook działa odwrotnie — Slack wysyła każdą wiadomość na publiczny adres n8n, który na Macu daje tunel ngrok (tak działają już workflowy z webhookami w `n8n-runtime`, np. agent głosowy ElevenLabs).
+
+| Kryterium | Polling co minutę | Webhook przez tunel ngrok |
+|---|---|---|
+| Czas odpowiedzi | do 1 min + kilka s (LLM, BigQuery) | kilka s, jak na czacie |
+| Po restarcie Maca albo ngrok | nic do robienia | nowy adres → `WEBHOOK_URL` w n8n i nowy „Request URL” w aplikacji Slack |
+| Ekspozycja na internet | żadna, Mac tylko wysyła zapytania | publiczny adres do wszystkich webhooków n8n, dopóki tunel działa |
+| Pytanie wysłane przy wyłączonym Macu | odczytane przy następnym pobraniu | może przepaść |
+| Złożoność workflow | znacznik ostatniej wiadomości, pomijanie wiadomości bota | Slack Trigger podaje gotową wiadomość |
+| Koszt | 0 zł | 0 zł; stały adres w płatnym planie ngrok |
+
+Podsumowanie: webhook daje rozmowę na żywo, ale wymaga pilnowania tunelu i adresu przy każdym restarcie. Polling odpowiada z opóźnieniem do minuty, za to działa bez obsługi i niczego nie wystawia do internetu — dlatego ten etap używa pollingu.
