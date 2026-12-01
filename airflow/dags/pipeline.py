@@ -89,3 +89,8 @@ with DAG(
         cwd=f"{REPO}/model",
         trigger_rule=TriggerRule.ALL_DONE,
     )
+
+    ingest = [nbp, weather, ga4, search_console, hubspot, holidays, sitemap]
+    uv_sync >> ingest
+    ingest >> generate_leads
+    ingest >> dbt_build >> dbt_source_freshness
