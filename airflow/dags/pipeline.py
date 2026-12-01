@@ -2,7 +2,7 @@
 
 import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
-from airflow.sdk import DAG, CronTriggerTimetable
+from airflow.sdk import DAG, CronTriggerTimetable, TriggerRule
 
 REPO = "/opt/api-ingestion-lab"
 PROJECT = "api-ingestion-lab-bq"
@@ -64,4 +64,13 @@ with DAG(
         task_id="sitemap",
         bash_command=f"uv run --frozen python -m sitemap.ingest --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
         cwd=REPO,
+    )
+
+    generate_leads = BashOperator(
+        task_id="generate_leads",
+        bash_command=f"uv run --frozen python -m hubspot.generate --project {PROJECT} --lookback-days {LOOKBACK_DAYS}",
+        cwd=REPO,
+        env={"HUBSPOT_ACCESS_TOKEN": "{{ var.value.HUBSPOT_ACCESS_TOKEN }}"},
+        append_env=True,
+        trigger_rule=TriggerRule.ALL_DONE,
     )

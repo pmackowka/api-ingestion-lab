@@ -2,6 +2,29 @@
 
 Model lead-to-cash na tabelach `raw_*`: ruch z GA4 → lead w HubSpot → deal → faktura w Odoo → wpłata, z kontekstem dnia (pogoda, święta) i przeliczeniem walut (kurs NBP). Obok wyniki stron z Search Console z artykułem z sitemapy pmdata.pl. Warstwy i datasety: [`README.md`](../README.md#warstwy-danych), klucze łączące źródła i diagram klas: [`uml-diagram.md`](../uml-diagram.md).
 
+## Struktura
+
+✍️ = plik piszesz ręcznie · ⚙️ = powstaje sam po komendzie (w nawiasie której) · numer = kolejność tworzenia · `../` = korzeń repo, wspólny z ingestami
+
+```
+ 1. ../pyproject.toml     ✍️ grupa zależności dbt (dbt-oss), osobno od ingestów
+ 2. ../uv.lock            ⚙️ (uv lock / uv add --group dbt) pełne drzewo zależności z hashami
+ 3. ../.venv/             ⚙️ (uv sync --group dbt) środowisko Pythona, poza repo
+ 4. ../gcp.env            ✍️ ścieżka do ADC tego repo, poza repo (docs/konfiguracja.md, punkt 8)
+ 5. profiles.yml          ✍️ połączenie z BigQuery: dev → dw_dev, prod → dw_prod, bez sekretów
+ 6. dbt_project.yml       ✍️ konfiguracja projektu dbt
+ 7. packages.yml          ✍️ pakiety dbt (dbt_utils)
+ 8. package-lock.yml      ⚙️ (dbt deps) dokładne wersje pakietów
+ 9. dbt_packages/         ⚙️ (dbt deps) zainstalowane pakiety, poza repo
+10. logs/, .user.yml      ⚙️ (każda komenda dbt) log przebiegu i identyfikator instalacji, poza repo
+11. target/               ⚙️ (dbt parse / compile / build) skompilowany SQL, manifest i semantic_manifest.json, poza repo
+12. models/staging/       ✍️ folder na źródło: _<system>__sources.yml, stg_<system>__* (SQL), _<system>__models.yml, _<system>__unit_tests.yml
+13. seeds/                ✍️ source_aliases.csv + _seeds.yml — aliasy źródeł ruchu dla dim_source
+14. tests/                ✍️ testy singular assert_* (zgodność między źródłami)
+15. models/intermediate/  ✍️ int_* — złączenia między źródłami i przeliczenie walut
+16. models/marts/         ✍️ dim_*, fct_* + _marts__models.yml z warstwą semantyczną (metryki dla mf)
+```
+
 ## Uruchomienie
 
 Wersje: dbt 2.0.11, `dbt_utils` 1.4.1 (`package-lock.yml`). Poświadczenia z ADC (`method: oauth` w `profiles.yml`), jak w ingestach — konfiguracja w [`docs/konfiguracja.md`](../docs/konfiguracja.md).
