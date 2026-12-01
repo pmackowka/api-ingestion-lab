@@ -6,6 +6,7 @@ models:
       standard_granularity_column: date_day
     columns:
       - name: date_day
+        description: Dzień kalendarzowy (Europe/Warsaw), klucz łączący z date_day i lead_date w faktach.
         # warstwa semantyczna
         granularity: day
         data_tests:
@@ -18,6 +19,14 @@ models:
               arguments:
                 interval: 1
                 datepart: day
+      - name: year
+        description: Rok.
+      - name: month
+        description: Miesiąc (1–12).
+      - name: iso_week
+        description: Numer tygodnia według ISO 8601 (tydzień od poniedziałku).
+      - name: is_weekend
+        description: true dla soboty i niedzieli.
       - name: iso_day_of_week
         description: Dzień tygodnia według ISO 8601; 1 = poniedziałek, 7 = niedziela.
         data_tests:
@@ -59,6 +68,7 @@ models:
             severity: warn
     columns:
       - name: source_medium
+        description: Oryginalna para źródło / medium (np. google / organic), klucz łączący z source_medium w faktach.
         # warstwa semantyczna
         entity:
           type: primary
@@ -68,11 +78,17 @@ models:
           - unique
           # generic wbudowany
           - not_null
+      - name: source
+        description: Źródło ruchu z GA4 albo HubSpot, bez ujednolicenia.
+      - name: medium
+        description: Medium ruchu (np. organic, referral, (none)).
       # warstwa semantyczna
       - name: source_clean
+        description: Źródło ujednolicone seedem source_aliases (np. l.facebook.com → facebook); do grupowania po źródle.
         dimension:
           type: categorical
       - name: channel
+        description: Kanał marketingowy (Direct, Organic Search, Organic Social, AI Assistant, Owned, Referral, Paid Search, Unassigned); do grupowania po kanale.
         # warstwa semantyczna
         dimension:
           type: categorical
@@ -83,7 +99,7 @@ models:
                 values: ["Direct", "Paid Search", "Organic Search", "AI Assistant", "Owned", "Organic Social", "Referral", "Unassigned"]
 
   - name: fct_traffic_daily
-    description: Ruch i kliknięcia w kontakt; jeden wiersz = dzień × source / medium.
+    description: Ruch na pmdata.pl z GA4 i kliknięcia w kontakt; jeden wiersz = dzień × source / medium.
     data_tests:
       # generic z paczki: ziarno modelu (dzień × source / medium) bez duplikatów
       - dbt_utils.unique_combination_of_columns:
@@ -97,6 +113,7 @@ models:
             expression: "engaged_sessions <= sessions"
     columns:
       - name: date_day
+        description: Dzień sesji (Europe/Warsaw).
         data_tests:
           # generic wbudowany: każdy dzień faktu istnieje w wymiarze daty
           - relationships:
@@ -104,15 +121,22 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: source_medium
+        description: Źródło / medium sesji z GA4; kanał w dim_source.
         data_tests:
           # generic wbudowany: każde źródło faktu istnieje w wymiarze źródła
           - relationships:
               arguments:
                 to: ref('dim_source')
                 field: source_medium
+      - name: sessions
+        description: Liczba sesji GA4.
+      - name: engaged_sessions
+        description: Sesje zaangażowane GA4 (podzbiór sessions).
+      - name: contact_clicks
+        description: Kliknięcia w kontakt (telefon, e-mail, LinkedIn) — zdarzenia, z których powstają leady.
 
   - name: fct_leads
-    description: Leady z HubSpota z sumą deali, faktur i wpłat; jeden wiersz = kontakt, leady testowe oznaczone flagą.
+    description: Leady z HubSpota z sumą deali, faktur i wpłat; jeden wiersz = kontakt. Wiersze z is_test_lead = true to leady testowe — w liczbach biznesowych zawsze filtruj where not is_test_lead.
     # warstwa semantyczna
     semantic_model:
       enabled: true
@@ -130,6 +154,7 @@ models:
             severity: warn
     columns:
       - name: contact_id
+        description: Identyfikator kontaktu w HubSpot; jeden kontakt = jeden lead.
         # warstwa semantyczna
         entity:
           type: primary
@@ -140,6 +165,7 @@ models:
           # generic wbudowany
           - not_null
       - name: lead_date
+        description: Dzień pozyskania leada (Europe/Warsaw), z kliknięcia w kontakt w GA4; null u części leadów testowych.
         # warstwa semantyczna
         granularity: day
         dimension:
@@ -151,6 +177,7 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: source_medium
+        description: Źródło / medium leada w formacie GA4 (np. google / organic); kanał i źródło ujednolicone są w dim_source.
         # warstwa semantyczna
         entity:
           type: foreign
@@ -165,8 +192,23 @@ models:
                 where: "not is_test_lead"
       # warstwa semantyczna
       - name: is_test_lead
+        description: true = lead testowy (źródło Tag Assistant albo brak źródła); wykluczaj w każdej liczbie biznesowej.
         dimension:
           type: categorical
+      - name: lead_event
+        description: Zdarzenie kontaktu z GA4, które dało leada (phone_reveal, linkedin_click, email_click, email_reveal).
+      - name: deals
+        description: Liczba wszystkich deali leada (wygranych i niewygranych).
+      - name: won_deals
+        description: Liczba wygranych deali leada (etap closedwon).
+      - name: won_amount
+        description: Wartość netto wygranych deali w PLN.
+      - name: invoiced_amount_net
+        description: Suma zaksięgowanych faktur netto w PLN (faktury w EUR przeliczone kursem NBP).
+      - name: invoiced_amount_gross
+        description: Suma zaksięgowanych faktur brutto w PLN.
+      - name: paid_amount
+        description: Suma wpłat w PLN po kursie faktury; brutto, więc porównuj z invoiced_amount_gross.
     # warstwa semantyczna
     metrics:
       - name: leads
