@@ -40,6 +40,14 @@ Sprzątanie po zakończeniu projektu (konto HubSpot jest tymczasowe) — przypom
    uruchamiania przez Claude Code kodu, który czyta tokeny z `.env`.
 4. Odoo: `docker compose -p odoo down -v` (tylko projekt `odoo`, n8n w Dockerze zostaje), usunięcie `ODOO_API_KEY` z `.env`
    i reguły `Bash(uv run --env-file .env --env-file gcp.env python -m odoo.*)` z `.claude/settings.local.json`.
+5. Airflow: `docker compose -p airflow down -v --rmi all` z folderu `airflow/`, usunięcie `airflow/.env` i katalogu ADC
+   `~/.config/gcloud-api-ingestion-lab` (oraz `gcp.env`), gdy repo nie będzie już uruchamiane.
+
+Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2026-12-01 — prowadź go krok po kroku, robi to pierwszy raz):
+- `docker compose -p <projekt> stop` — zwalnia RAM, dane i obrazy zostają; `start` przywraca stan.
+- `down --rmi all` bez `-v` — usuwa kontenery i obrazy (Airflow ~4,1 GB, Odoo ~4,3 GB), zostawia wolumeny z bazami (~0,3 GB): po `up` Docker pobiera obrazy, a token HubSpot w Variables, klucz API i faktury Odoo zostają.
+- `down -v --rmi all` — usuwa też bazy: przy powrocie Variable `HUBSPOT_ACCESS_TOKEN` w Airflow i klucz API Odoo trzeba utworzyć od nowa (dane w BigQuery zostają).
+- Nigdy `docker system prune` ani komend na wszystkie kontenery — obok działa n8n (`n8n-runtime`).
 
 ## Struktura
 
