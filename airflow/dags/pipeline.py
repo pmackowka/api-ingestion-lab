@@ -82,3 +82,10 @@ with DAG(
         bash_command=f"{DBT} deps && {DBT} build --target prod {DBT_PATHS}",
         cwd=f"{REPO}/model",
     )
+
+    dbt_source_freshness = BashOperator(
+        task_id="dbt_source_freshness",
+        bash_command=f"{DBT} source freshness --target prod {DBT_PATHS}",
+        cwd=f"{REPO}/model",
+        trigger_rule=TriggerRule.ALL_DONE,
+    )
