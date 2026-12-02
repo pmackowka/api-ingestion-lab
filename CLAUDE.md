@@ -5,24 +5,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Czym jest ten projekt
 
-Laboratorium inżynierii danych: pobieranie danych z API (głównie REST) w Pythonie i ładowanie ich
+Projekt inżynierii danych: pobieranie danych z API (głównie REST) w Pythonie i ładowanie ich
 do BigQuery. Każde źródło to osobny, niezależny pipeline we własnym folderze.
 
-Cel: nauka mechanizmów ingestu na realnych i realistycznych źródłach — limity API, paginacja,
+Cel: mechanizmy ingestu na realnych i realistycznych źródłach — limity API, paginacja,
 uwierzytelnianie, ponowienia, idempotentny zapis. Kod bez komentarzy, docstring jednozdaniowy;
 mechanizm i powody decyzji opisują README folderów i `docs/`.
 
 Kierunek: dane analityka internetowego połączone z danymi biznesowymi (lead-to-cash): pogoda z Open-Meteo,
 GA4 i Search Console z pmdata.pl (prawdziwe), CRM HubSpot (konto testowe, dane syntetyczne), ERP Odoo (lokalnie w Dockerze,
 dane syntetyczne), model w dbt. Repo może stać się publiczne:
-żadnych odniesień do szukania pracy, ogłoszeń ani nazw firm w plikach repo.
+żadnych określeń charakteru projektu (nauka, hobby), odniesień do szukania pracy, ogłoszeń ani nazw firm w plikach repo.
 Google Ads API i wątek ad-tech (GAM, SSP, Prebid) — świadomie poza zakresem.
 Złączenie GA4 z CRM jest na agregatach `data × źródło` (Data API nie ma użytkowników, strona nie ma formularza);
 syntetyczne leady dostają źródło według proporcji źródeł z GA4 i wolumen z kliknięć w kontakt.
 
 ## Plan i stan
 
-Źródłem prawdy jest tabela „Połączenia” w `README.md` (etap ze statusem, system z folderem, dane i dostęp, czego uczy).
+Źródłem prawdy jest tabela „Połączenia” w `README.md` (etap ze statusem, system z folderem, dane i dostęp, mechanizm).
 Stan na 2026-12-02: etapy 1 (`nbp/`), 2 (`weather/`), 3 (`ga4/`, usługa 539646739), 4 (`search_console/`, `sc-domain:pmdata.pl`), 5 (`hubspot/`, konto testowe HubSpot: kontakty i deale), 6 (`odoo/`, Odoo 20 lokalnie w Dockerze: faktury i płatności), 7 (`model/`, dbt: staging → intermediate → marty), 8 (`holidays/`, Nager.Date v4: święta w Polsce → `is_holiday` w `dim_date`) 9 (`sitemap/`, sitemapa pmdata.pl + daty z JSON-LD stron) 10 (`airflow/`, Airflow 3.4 lokalnie w Dockerze: DAG `pipeline` = `pipeline.yml`) i 11 (`slack/`, n8n + Slack: AI Agent pisze SQL na martach `dw_prod`, model `openai/gpt-oss-120b` z OpenRouter; workflow wyłączony, wyniki w `slack/testy-odpowiedzi.md`) działają.
 Etap 7 ma `fct_leads` i `fct_traffic_daily` na wspólnych `dim_date` (z pogodą) i `dim_source`; faktury w EUR przelicza na PLN `int_invoices_converted_to_pln` (kurs NBP z ostatniego dnia notowań przed fakturą); `int_search_pages_with_articles` łączy `search_pages_daily` z sitemapą po adresie kanonicznym.
 Kolejność dalszych etapów (decyzja 2026-11-27): model semantyczny dbt (lokalnie) — zrobiony 2026-11-29 (metryki, encje `lead` i `source`, ratio; komendy `mf` w `model/README.md`; odłożone: `fct_payments` z datą płatności, `saved_queries`) → orkiestracja w Airflow (Docker na Macu) — zrobiona 2026-12-01 → powrót do GitHub Actions → pytania o dane przez Slack + n8n — zrobione 2026-12-02 (odłożone: alerty w Slacku z martów). dbt Cloud odrzucony — uzasadnienie w `docs/orkiestracja.md`.

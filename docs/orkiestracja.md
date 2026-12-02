@@ -69,7 +69,7 @@ Wniosek: na darmowym planie dbt Cloud dokłada klucz JSON i rozjeżdża zależno
 
 ## Airflow lokalnie — jak uruchomić
 
-Airflow w tym repo uczy orkiestracji na Macu, bez płatnego Cloud Composer. Sprawdzone 2026-11-30:
+Airflow w tym repo działa lokalnie na Macu, bez płatnego Cloud Composer. Sprawdzone 2026-11-30:
 
 1. **Oficjalny `docker-compose.yaml`** — plik od projektu Apache Airflow stawia osobne kontenery: scheduler, dag-processor, api-server, worker, triggerer, Postgres i Redis (CeleryExecutor). Dokumentacja zastrzega, że to wariant do nauki; na produkcję poleca Kubernetes z Helm chartem.
 2. **Astro CLI** — otwartoźródłowe narzędzie firmy Astronomer (komercyjny dostawca Airflow): `astro dev init` i `astro dev start` generują projekt i uruchamiają go w kontenerach z obrazu Astro Runtime, czyli dystrybucji Airflow od Astronomera. To nakładka na Dockera albo Podmana, ułatwiająca też wdrożenie do płatnej chmury Astro.

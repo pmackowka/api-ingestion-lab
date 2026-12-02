@@ -50,7 +50,7 @@ Dwa raporty, dwie tabele, bo mają różne ziarno: wymiar `eventName` w raporcie
 | Co trafia | wybrane agregaty | agregaty z Data API: gotowe raporty albo własny | surowe zdarzenia z `user_pseudo_id` |
 | Kod i harmonogram | własny, dowolne okno | brak; raz dziennie, odświeżanie do 30 dni | brak; dziennie albo strumieniowo |
 | Sandbox BigQuery | **działa** | **[nie działa](https://docs.cloud.google.com/bigquery/docs/sandbox)** | działa |
-| Kiedy | nauka API, nietypowe raporty, wspólny potok | produkcja z billingiem, standardowe agregaty | analizy na poziomie użytkownika i sesji |
+| Kiedy | eksploracja API, nietypowe raporty, wspólny potok | produkcja z billingiem, standardowe agregaty | analizy na poziomie użytkownika i sesji |
 
 Tu Python, bo sandbox nie obsługuje transferu, a cel repo to mechanika API. Z billingiem dla standardowych agregatów wybrałbym transfer — mniej kodu do utrzymania.
 
