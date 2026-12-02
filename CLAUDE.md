@@ -42,7 +42,7 @@ Sprzątanie po zakończeniu projektu (konto HubSpot jest tymczasowe) — przypom
    i reguły `Bash(uv run --env-file .env --env-file gcp.env python -m odoo.*)` z `.claude/settings.local.json`.
 5. Airflow: `docker compose -p airflow down -v --rmi all` z folderu `airflow/`, usunięcie `airflow/.env` i katalogu ADC
    `~/.config/gcloud-api-ingestion-lab` (oraz `gcp.env`), gdy repo nie będzie już uruchamiane.
-6. Slack + n8n: usunięcie workflowu 030 i credentiali „Slack lab bot”, „BigQuery slack-reader”, „OpenRouter account” w n8n, konta usługi `slack-reader`
+6. Slack + n8n — tylko na wyraźną decyzję Piotra (decyzja 2026-12-02: zostaje do pokazu na żywo, kroki w `slack/README.md`): usunięcie workflowu 030 i credentiali „Slack lab bot”, „BigQuery slack-reader”, „OpenRouter account” w n8n, konta usługi `slack-reader`
    (z wpisem `READER` w liście dostępu `dw_prod`), aplikacji „Dane pmdata” w Slacku i klucza OpenRouter; rotacja klucza API n8n, który wyciekł do outputu sesji.
 
 Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2026-12-01 — prowadź go krok po kroku, robi to pierwszy raz):
