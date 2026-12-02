@@ -4,9 +4,9 @@ Pracownik pyta na Slacku zwykłym językiem i po chwili dostaje liczbę. Żeby j
 
 Oznaczenia: ✅ poprawna · ⚠️ liczby dobre, odpowiedź niepełna · ❌ błędna · 🧭 błąd liczenia, którego warstwa semantyczna nie dopuściłaby z założenia.
 
-**Wynik końcowy:** 11 z 11 ✅ po trzech zmianach w prompcie.
+**Wynik końcowy:** 11 z 11 ✅ po trzech zmianach w prompcie; pytania 8 i 9 potwierdzone po czwartej zmianie — bot liczy je z martu na jednym ziarnie.
 
-> **Poprawki są niedeterministyczne.** Wszystkie trzy zmiany to reguły w prompcie agenta: model zwykle się ich trzyma, ale nie ma gwarancji. Bot pisze SQL sam, więc błąd ziarna (🧭) może wrócić przy nowym pytaniu. Deterministycznie naprawiłoby go wywoływanie metryk zamiast pisania SQL — MetricFlow liczy każdą metrykę w ziarnie jej tabeli i dopiero potem łączy — ale lokalnie nie ma API warstwy semantycznej, z którego mógłby korzystać n8n (wymaga dbt Cloud). Tańsza droga: mart już zagregowany do jednego ziarna, np. dzień × kanał z sesjami i leadami — bot nie ma wtedy czego łączyć.
+> **Poprawki są niedeterministyczne.** Zmiany 1–3 to reguły w prompcie agenta: model zwykle się ich trzyma, ale nie ma gwarancji. Bot pisze SQL sam, więc błąd ziarna (🧭) może wrócić przy nowym pytaniu. Deterministycznie naprawiłoby go wywoływanie metryk zamiast pisania SQL — MetricFlow liczy każdą metrykę w ziarnie jej tabeli i dopiero potem łączy — ale lokalnie nie ma API warstwy semantycznej, z którego mógłby korzystać n8n (wymaga dbt Cloud). Tańsza droga to zmiana 4: mart `fct_source_daily` już zagregowany do jednego ziarna — bot nie ma czego łączyć, a liczby w tabeli pilnują testy dbt. Wybór tabeli przez bota nadal zależy od promptu.
 
 | Nr | Pytanie | Pierwsza odpowiedź | Po zmianach |
 |--:|---|---|---|
@@ -17,8 +17,8 @@ Oznaczenia: ✅ poprawna · ⚠️ liczby dobre, odpowiedź niepełna · ❌ bł
 | 5 | Faktury i wpłaty | ⚠️ brak „brutto” | ✅ zmiana 1 |
 | 6 | Leady w każdym miesiącu | ✅ | |
 | 7 | Koszt leada z Google Ads (poza danymi) | ✅ | |
-| 8 | Sesje w deszczowe dni | ❌ 🧭 wiersze zamiast dni | ✅ zmiana 2 |
-| 9 | Kanał z najlepszą konwersją sesji na leady | ❌ 🧭 358% z mnożenia wierszy | ✅ zmiany 2 i 3 |
+| 8 | Sesje w deszczowe dni | ❌ 🧭 wiersze zamiast dni | ✅ zmiany 2 i 4 |
+| 9 | Kanał z najlepszą konwersją sesji na leady | ❌ 🧭 358% z mnożenia wierszy | ✅ zmiany 2, 3 i 4 |
 | 10 | Leady w weekendy i święta | ❌ udział zamiast średniej na dzień | ✅ zmiana 2 |
 | 11 | Wpływ nowych artykułów na ruch (poza danymi) | ✅ | |
 
@@ -153,3 +153,27 @@ Bot: „weekendy i święta: *0,08* leadów/dzień (4 leady w 53 dniach), dni ro
 Bot: „*Organic Search* – 5 z 42 leadów, czyli *11,9 %*. *AI Assistant* miał wyższą konwersję (*33 %* = 1 / 3), ale tylko 3 sesje – próbka jest zbyt mała.” Drobna pomyłka w słowach: „5 z 42 leadów” zamiast „5 leadów z 42 sesji”.
 
 ![Odpowiedź bota po zmianie 3: Organic Search 11,9%, AI Assistant osobno jako mała próba](../docs/img/slack-konwersja-kanalow-mala-proba.png)
+
+## Zmiana 4: mart na jednym ziarnie
+
+**Problem:** reguły ziarna (zmiana 2) działają tylko wtedy, gdy model ich przestrzega — każde nowe pytanie o kanał albo dzień to kolejny SQL ze złączeniem faktów.
+**Zmiana w modelu i prompcie:** mart `fct_source_daily` (dzień × source_medium: sesje, leady, wygrane, wpływy) — fakty zsumowane przed złączeniem, bez leadów testowych, testy ziarna i zgodności sum z faktami. Prompt kieruje do niego pytania o kanał i dzień; opisy kolumn bot czyta z `INFORMATION_SCHEMA`.
+**Komentarz:** 🧭 to ta część pracy MetricFlow, którą da się przenieść do modelu: ziarno pilnuje dbt, nie prompt. Pierwsza wersja martu miała wiersze tylko w dniach ze zdarzeniami i pytanie 8 wróciło do błędu (wyżej); poprawka — wiersz na każdy dzień × źródło, z zerami.
+
+### ❌ 🧭 8. Sesje w deszczowe dni — mart bez dni z zerami
+
+Bot: „Deszczowe dni: *2,93 sesji* (123 sesje w 42 dni), dni bez deszczu: *2,69 sesji* (194 sesje w 72 dni).” — **błąd:** policzył tylko dni z wierszem w marcie, czyli z ruchem; wniosek znów odwrotny niż we wzorcu.
+
+![Odpowiedź bota na marcie bez dni z zerami: 2,93 wobec 2,69](../docs/img/slack-sesje-deszcz-mart-bez-zer.png)
+
+### ✅ 8. Sesje w deszczowe dni — ponowny test
+
+Wzorzec po odświeżeniu danych: 1,66 (123 / 74) wobec 1,73 (194 / 112). Bot: „w deszczowe dni: ≈ *1,66 sesji* (123 sesji / 74 dni), w dni nie-deszczowe: ≈ *1,73 sesji* (194 sesje / 112 dni)” — zgodnie ze wzorcem.
+
+![Odpowiedź bota na marcie z dniami bez zdarzeń: 1,66 wobec 1,73](../docs/img/slack-sesje-deszcz-mart.png)
+
+### ✅ 9. Konwersja sesji na leady — ponowny test
+
+Bot: „*Organic Search* – 11,9 % (5 z 42 sesji) – najlepsza konwersja przy liczbie sesji ≥ 30”, dalej pozostałe kanały z co najmniej 30 sesjami i osobno małe próby. Drobna pomyłka w zaokrągleniu: Organic Social 6,9% zamiast 6,8% (5 / 73). W tym samym przebiegu bot odpowiedział ponownie na starsze to samo pytanie i tam wskazał AI Assistant (1 z 3 sesji) jako lidera — wbrew regule ze zmiany 3; przykład niedeterminizmu promptu.
+
+![Odpowiedź bota na marcie: Organic Search 11,9%, małe próby osobno](../docs/img/slack-konwersja-kanalow-mart.png)
