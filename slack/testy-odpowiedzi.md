@@ -6,7 +6,7 @@ Liczby są syntetyczne: leady, deale, faktury i wpłaty wgrywa generator do kont
 
 ## Podsumowanie
 
-Przed poprawkami promptu: 8 z 11 poprawnych. Po poprawkach: 9 z 11 poprawnych, 1 częściowo (pytanie 10 czeka na ponowny test).
+Przed poprawkami promptu: 8 z 11 poprawnych. Po poprawkach: 10 z 11 poprawnych, 1 częściowo.
 
 - ✅ 1. Leady w listopadzie
 - ✅ 2. Kanał z największą liczbą leadów
@@ -17,7 +17,7 @@ Przed poprawkami promptu: 8 z 11 poprawnych. Po poprawkach: 9 z 11 poprawnych, 1
 - ✅ 7. Koszt leada z Google Ads (brak danych)
 - ❌ → ✅ 8. Sesje w deszczowe dni — poprawne po regułach ziarna w prompcie
 - ❌ → ⚠️ 9. Konwersja sesji na leady według kanału — liczby poprawne, ale lider z 3 sesji zamiast kanału z sensowną próbą
-- ❌ 10. Leady w weekendy i święta
+- ❌ → ✅ 10. Leady w weekendy i święta — poprawne po regułach ziarna w prompcie
 - ✅ 11. Wpływ nowych artykułów na ruch (brak danych)
 
 Pytania 1–7 dotyczą jednej metryki. Pytania 8–11 wymagają średniej na dzień, połączenia dwóch tabel faktów albo przyznania, że danych brakuje. Wszystkie 3 błędy mają tę samą przyczynę: bot liczy wiersze tabeli zamiast dni albo łączy dwie tabele faktów bez wcześniejszej agregacji.
@@ -142,6 +142,9 @@ Zakres dni we wzorcach: od pierwszego do ostatniego dnia w `fct_traffic_daily` (
 - **Wzorzec:** tak — 0,07 leada na dzień wolny (4 leady / 55 dni) wobec 0,12 na dzień roboczy (16 / 130); przy 20 leadach to sygnał, nie dowód
 - **Bot:** weekend 3 leady (15% z 20), święta 2 leady (10% z 20); „w weekendy i w święta przychodzi mniej leadów niż w pozostałe dni (15% i 10% vs. 100% wszystkich leadów)”
 - **Błąd:** wniosek przypadkiem dobry, metoda zła — bot porównał udział w całości zamiast leadów na dzień, a dni wolnych jest mniej; jeden lead przypadł w święto w weekend i trafił do obu grup
-- **Po poprawce promptu:** czeka na test
+- **✅ Po poprawce promptu:** „weekendy i święta: *0,08* leadów/dzień (4 leady w 53 dniach), dni robocze: *0,13* leadów/dzień (16 leadów w 124 dniach) […] w weekendy i święta średnio przychodzi mniej leadów niż w dni robocze. Uwaga – liczba leadów w grupie weekend/święta jest mała (tylko 4)” — metoda i wniosek zgodne ze wzorcem, grupy rozłączne, ostrzeżenie o małej próbie
+- **Inny zakres dni:** bot liczy dni od pierwszego do ostatniego leada (2026-05-31 – 2026-11-23, 177 dni), wzorzec do ostatniego dnia ruchu (2026-12-01, 185 dni); oba zakresy są do obrony, a różnica w średnich to 0,01. Zdanie „≈ 62% (4 z 6,5)” jest niezgrabne, ale nie zmienia wniosku.
 
-![Pytanie o leady w weekendy i święta na kanale #dane i odpowiedź bota w wątku: udziały 15% i 10% z 20 leadów](../docs/img/slack-leady-dni-wolne.png)
+![Pytanie o leady w weekendy i święta przed poprawką promptu: udziały 15% i 10% z 20 leadów](../docs/img/slack-leady-dni-wolne.png)
+
+![Pytanie o leady w weekendy i święta po poprawce promptu: 0,08 wobec 0,13 leada na dzień, z ostrzeżeniem o małej próbie](../docs/img/slack-leady-dni-wolne-po-poprawce.png)
