@@ -249,3 +249,48 @@ models:
         label: Konwersja leadów na wygrane deale
         numerator: won_deals
         denominator: leads
+
+  - name: fct_payments
+    description: Wpłaty z Odoo do zaksięgowanych faktur powiązanych z dealem; jeden wiersz = wpłata. W odróżnieniu od fct_leads daty to dzień wpłaty, nie dzień leada. Wiersze z is_test_lead = true wykluczaj w liczbach biznesowych.
+    columns:
+      - name: payment_id
+        description: Identyfikator wpłaty w Odoo (account.payment).
+        data_tests:
+          # generic wbudowany: złączenia z fakturą i dealem nie dublują wpłat
+          - unique
+          # generic wbudowany
+          - not_null
+      - name: payment_date
+        description: Dzień wpłaty w Odoo.
+        data_tests:
+          # generic wbudowany: każdy dzień wpłaty istnieje w wymiarze daty
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: invoice_id
+        description: Identyfikator faktury w Odoo, do której trafiła wpłata.
+      - name: deal_id
+        description: Identyfikator deala w HubSpot, z którego powstała faktura.
+      - name: contact_id
+        description: Identyfikator kontaktu (leada) w HubSpot.
+        data_tests:
+          # generic wbudowany: każda wpłata należy do leada z fct_leads
+          - relationships:
+              arguments:
+                to: ref('fct_leads')
+                field: contact_id
+      - name: source_medium
+        description: Źródło / medium leada, który zapłacił, w formacie GA4; kanał w dim_source.
+        data_tests:
+          # generic wbudowany: źródło prawdziwego leada istnieje w wymiarze źródła; dim_source pomija źródła testowe
+          - relationships:
+              arguments:
+                to: ref('dim_source')
+                field: source_medium
+              config:
+                where: "not is_test_lead"
+      - name: is_test_lead
+        description: true = wpłata od leada testowego; wykluczaj w każdej liczbie biznesowej.
+      - name: paid_amount
+        description: Kwota wpłaty w PLN po kursie faktury (brutto); suma równa sumie paid_amount w fct_leads.
