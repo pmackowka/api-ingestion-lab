@@ -319,3 +319,49 @@ models:
         agg: sum
         expr: paid_amount
         filter: "not {{ Dimension('lead__is_test_lead') }}"
+
+  - name: fct_source_daily
+    description: Ruch, leady, wygrane i wpływy na jednym ziarnie; jeden wiersz = dzień × source / medium. Każdy fakt zsumowany przed złączeniem, bez leadów testowych — kolumny sumuj wprost, bez złączeń z innymi faktami. won_deals i won_amount liczą się po dniu leada, received_amount po dniu wpłaty.
+    data_tests:
+      # generic z paczki: ziarno modelu (dzień × source / medium) bez duplikatów
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - date_day
+              - source_medium
+    columns:
+      - name: date_day
+        description: Dzień zdarzenia — sesji, leada albo wpłaty, zależnie od kolumny.
+        data_tests:
+          # generic wbudowany: każdy dzień faktu istnieje w wymiarze daty
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: source_medium
+        description: Źródło / medium w formacie GA4.
+        data_tests:
+          # generic wbudowany: każde źródło faktu istnieje w wymiarze źródła
+          - relationships:
+              arguments:
+                to: ref('dim_source')
+                field: source_medium
+      - name: channel
+        description: Kanał z dim_source (Direct, Organic Search, Organic Social, AI Assistant, Owned, Referral, Paid Search, Unassigned).
+        data_tests:
+          # generic wbudowany: każde źródło ma przypisany kanał
+          - not_null
+      - name: sessions
+        description: Sesje GA4.
+      - name: engaged_sessions
+        description: Sesje zaangażowane GA4 (podzbiór sessions).
+      - name: contact_clicks
+        description: Kliknięcia w kontakt z GA4.
+      - name: leads
+        description: Leady z HubSpota bez testowych, po dniu leada.
+      - name: won_deals
+        description: Wygrane deale leadów z tego dnia i źródła (kohorta dnia leada).
+      - name: won_amount
+        description: Wartość netto wygranych deali w PLN, po dniu leada.
+      - name: received_amount
+        description: Wpływy w PLN (brutto) po dniu wpłaty.
