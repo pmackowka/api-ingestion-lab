@@ -38,12 +38,27 @@ joined as (
         using (date_day, source_medium)
     full outer join payments
         using (date_day, source_medium)
+),
+
+days as (
+    select date_day
+    from {{ ref('dim_date') }}
+    where date_day between (select min(date_day) from joined) and (select max(date_day) from joined)
+),
+
+grid as (
+    select
+        days.date_day,
+        sources.source_medium,
+        sources.channel
+    from days
+    cross join {{ ref('dim_source') }} as sources
 )
 
 select
-    joined.date_day,
-    joined.source_medium,
-    sources.channel,
+    grid.date_day,
+    grid.source_medium,
+    grid.channel,
     coalesce(joined.sessions, 0) as sessions,
     coalesce(joined.engaged_sessions, 0) as engaged_sessions,
     coalesce(joined.contact_clicks, 0) as contact_clicks,
@@ -51,6 +66,6 @@ select
     coalesce(joined.won_deals, 0) as won_deals,
     coalesce(joined.won_amount, 0) as won_amount,
     coalesce(joined.received_amount, 0) as received_amount
-from joined
-left join {{ ref('dim_source') }} as sources
-    using (source_medium)
+from grid
+left join joined
+    using (date_day, source_medium)
