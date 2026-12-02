@@ -74,6 +74,8 @@ Metryki są zdefiniowane raz w [`_marts__models.yml`](models/marts/_marts__model
 | `received_amount` | `sum` na `fct_payments` | wpływy w PLN w dniu wpłaty — te same pieniądze co `paid_amount`, inna oś czasu |
 | `lead_to_won_rate` | ratio `won_deals / leads` | konwersja leada na wygrany deal |
 
+Zapisane zapytania w [`_marts__saved_queries.yml`](models/marts/_marts__saved_queries.yml) nie definiują nowych liczb, tylko nazywają pytanie złożone z metryk: `channel_performance` (leady, wygrane i konwersja według kanału) i `monthly_cash` (wpływy według miesiąca wpłaty). Bez dbt Cloud nie ma eksportów ani cache — to skrót do `mf query` i wzorzec do porównania z SQL bota w Slacku.
+
 `mf` (dbt-metricflow) wymaga dbt-core < 1.13, więc biegnie przez `uvx` obok dbt 2.0 z `uv` i czyta `target/semantic_manifest.json` — po zmianie YAML najpierw `dbt parse`. Zapytania idą do `dw_dev`.
 
 ```bash
@@ -89,9 +91,14 @@ mf query --metrics leads,won_amount,lead_to_won_rate --group-by source__channel 
 mf query --metrics received_amount,paid_amount --group-by metric_time__month --order metric_time__month  # wpływy po dniu wpłaty i po dniu leada
 mf query --metrics leads --where "{{ TimeDimension('metric_time', 'day') }} >= '2026-09-01'"
 mf query --metrics leads,lead_to_won_rate --group-by source__channel --explain   # sam SQL, bez skanu danych
+mf list saved-queries                                                # zapisane zapytania z metrykami
+mf query --saved-query channel_performance --order -leads            # wyniki kanałów bez leadów testowych
+mf query --saved-query monthly_cash                                  # wpływy według miesiąca wpłaty
 ```
 
 Sprawdzone na czerwono (2026-11-29): `validate-configs` łapie nieistniejącą kolumnę w `expr`, nieznany wymiar w `filter` i nieistniejącą metrykę w `numerator`/`denominator` metryki ratio dopiero w etapach z hurtownią — `--skip-dw` przepuszcza wszystkie trzy. Przy złej metryce w ratio komunikat jest nieczytelny (`LazyFormat object`), ale kod wyjścia to 1.
+
+Nowy model z semantyką wchodzi w dwóch commitach: najpierw model SQL, potem uruchomienie `pipeline.yml` (tabela powstaje w `dw_prod`), dopiero potem blok semantyczny. Krok „MetricFlow validate-configs (prod)” w `ci.yml` wysyła zapytania próbne do `dw_prod` i pada na `Not found: Table`, gdy semantyka wyprzedzi tabelę (sprawdzone na `fct_payments`, 2026-12-02).
 
 ## Decyzje
 
