@@ -55,8 +55,10 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 ### Jaki procent leadów kończy się wygranym dealem?
 
 - **Wzorcowa odpowiedź:** 15% (3 z 20)
-- **OpenRouter `gpt-oss-120b`:** 
-- **Zgodna:** 
+- **OpenRouter `gpt-oss-120b`:** „15 % leadów kończy się wygranym dealem.”
+- **Zgodna:** tak, ale bez liczb, z których wynika procent (3 z 20)
+
+![Pytanie o odsetek leadów zakończonych wygranym dealem na kanale #dane i odpowiedź bota w wątku: 15%](../docs/img/slack-konwersja-leadow.png)
 
 ```bash
 cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics lead_to_won_rate
