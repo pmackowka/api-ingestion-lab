@@ -66,12 +66,15 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 
 ### Ile zafakturowaliśmy i ile klienci już zapłacili?
 
-- **Wzorcowa odpowiedź:** 33 948 PLN brutto zafakturowane, 33 948 PLN zapłacone
-- **OpenRouter `gpt-oss-120b`:** 
-- **Zgodna:** 
+- **Wzorcowa odpowiedź:** 33 948,00 PLN brutto zafakturowane, 33 947,99 PLN zapłacone
+- **OpenRouter `gpt-oss-120b`:** „Zafakturowaliśmy 33 948 PLN, a klienci zapłacili 33 947,99 PLN.”
+- **Zgodna:** tak, ale bez informacji, że obie kwoty są brutto
+- **Grosz różnicy:** wpłatę w EUR przeliczamy kursem faktury i zaokrąglamy do groszy, więc przy jednej fakturze suma wpłat różni się od kwoty brutto o 0,01 PLN. MetricFlow bez `--decimals 2` zaokrągla obie kwoty do 33 948.
+
+![Pytanie o faktury i wpłaty na kanale #dane i odpowiedź bota w wątku: 33 948 PLN zafakturowane, 33 947,99 PLN zapłacone](../docs/img/slack-faktury-wplaty.png)
 
 ```bash
-cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics invoiced_amount_gross,paid_amount
+cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics invoiced_amount_gross,paid_amount --decimals 2
 ```
 
 ### Ile leadów było w każdym miesiącu?
