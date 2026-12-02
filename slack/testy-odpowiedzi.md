@@ -43,8 +43,10 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 ### Ile wygraliśmy deali i za ile?
 
 - **Wzorcowa odpowiedź:** 3 deale, 27 600 PLN netto
-- **OpenRouter `gpt-oss-120b`:** 
-- **Zgodna:** 
+- **OpenRouter `gpt-oss-120b`:** „3 wygrane deale, 27 600 PLN.”
+- **Zgodna:** tak, ale bez informacji, że kwota jest netto
+
+![Pytanie o wygrane deale na kanale #dane i odpowiedź bota w wątku: 3 deale, 27 600 PLN](../docs/img/slack-deale-wygrane.png)
 
 ```bash
 cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics won_deals,won_amount
