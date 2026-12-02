@@ -252,9 +252,17 @@ models:
 
   - name: fct_payments
     description: Wpłaty z Odoo do zaksięgowanych faktur powiązanych z dealem; jeden wiersz = wpłata. W odróżnieniu od fct_leads daty to dzień wpłaty, nie dzień leada. Wiersze z is_test_lead = true wykluczaj w liczbach biznesowych.
+    # warstwa semantyczna
+    semantic_model:
+      enabled: true
+    agg_time_dimension: payment_date
     columns:
       - name: payment_id
         description: Identyfikator wpłaty w Odoo (account.payment).
+        # warstwa semantyczna
+        entity:
+          type: primary
+          name: payment
         data_tests:
           # generic wbudowany: złączenia z fakturą i dealem nie dublują wpłat
           - unique
@@ -262,6 +270,10 @@ models:
           - not_null
       - name: payment_date
         description: Dzień wpłaty w Odoo.
+        # warstwa semantyczna
+        granularity: day
+        dimension:
+          type: time
         data_tests:
           # generic wbudowany: każdy dzień wpłaty istnieje w wymiarze daty
           - relationships:
@@ -274,6 +286,10 @@ models:
         description: Identyfikator deala w HubSpot, z którego powstała faktura.
       - name: contact_id
         description: Identyfikator kontaktu (leada) w HubSpot.
+        # warstwa semantyczna
+        entity:
+          type: foreign
+          name: lead
         data_tests:
           # generic wbudowany: każda wpłata należy do leada z fct_leads
           - relationships:
@@ -294,3 +310,12 @@ models:
         description: true = wpłata od leada testowego; wykluczaj w każdej liczbie biznesowej.
       - name: paid_amount
         description: Kwota wpłaty w PLN po kursie faktury (brutto); suma równa sumie paid_amount w fct_leads.
+    # warstwa semantyczna
+    metrics:
+      - name: received_amount
+        description: Wpływy w PLN po dniu wpłaty (paid_amount liczy te same wpłaty po dniu leada).
+        type: simple
+        label: Wpływy
+        agg: sum
+        expr: paid_amount
+        filter: "not {{ Dimension('lead__is_test_lead') }}"
