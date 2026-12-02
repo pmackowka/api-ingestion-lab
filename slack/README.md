@@ -52,9 +52,11 @@ Workflow zostaje w n8n wyłączony, z podpiętymi credentialami. Przed pokazem:
 
 1. Sprawdź, czy marty mają świeże dane: `pipeline.yml` przepisuje je co noc, a w sandboxie BigQuery tabele wygasają po 60 dniach od zapisu. W repozytorium publicznym GitHub wyłącza zaplanowane workflowy po 60 dniach bez aktywności w repo ([dokumentacja](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)) — wtedy uruchom `pipeline.yml` ręcznie (`workflow_dispatch`).
 2. Uruchom Docker Desktop i n8n: w repo `n8n-runtime` `docker compose up -d`, edytor na `http://localhost:5678`.
-3. Włącz workflow (**Publish**) albo pokaż pojedyncze pytanie przez **Execute workflow** w ciągu 5 minut od wysłania.
+3. Włącz workflow (**Publish**) i odczekaj minutę: pierwszy przebieg odpowiada na pytania zadane od ostatniej publikacji i przesuwa znacznik ostatniej wiadomości w static data — od tej chwili każde pytanie dostaje jedną odpowiedź.
 4. Zadaj na kanale `#dane` pytanie z [`testy-odpowiedzi.md`](testy-odpowiedzi.md), np. „Który kanał ma najlepszą konwersję sesji na leady?”, i pokaż wątek z odpowiedzią oraz przebieg w zakładce **Executions**.
 5. Po pokazie: **Unpublish**.
+
+Bez publikacji (**Execute workflow** w edytorze) kolejność jest odwrotna: najpierw pytanie na `#dane`, potem kliknięcie — wykonanie testowe biegnie raz i bierze pytania, które już są na kanale. Static data nie zapisuje się w wykonaniach testowych ([dokumentacja n8n](https://github.com/n8n-io/n8n-docs/blob/main/docs/build/code-in-n8n/cookbook/built-in-methods-and-variables-examples/getworkflowstaticdata.md)), więc każde kliknięcie zaczyna od znacznika z ostatniego opublikowanego przebiegu (bez znacznika: od 5 minut wstecz) i odpowiada ponownie na wszystkie pytania od tego momentu. Do pojedynczych testów to wystarcza; do pokazu — publikacja.
 
 Darmowy model w OpenRouter może zniknąć z oferty — wtedy w nodzie „OpenRouter Chat Model” wybierz inny darmowy model i powtórz kilka pytań testowych.
 
