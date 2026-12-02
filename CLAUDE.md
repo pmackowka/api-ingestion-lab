@@ -23,9 +23,9 @@ syntetyczne leady dostają źródło według proporcji źródeł z GA4 i wolumen
 ## Plan i stan
 
 Źródłem prawdy jest tabela „Połączenia” w `README.md` (etap ze statusem, system z folderem, dane i dostęp, czego uczy).
-Stan na 2026-12-01: etapy 1 (`nbp/`), 2 (`weather/`), 3 (`ga4/`, usługa 539646739), 4 (`search_console/`, `sc-domain:pmdata.pl`), 5 (`hubspot/`, konto testowe HubSpot: kontakty i deale), 6 (`odoo/`, Odoo 20 lokalnie w Dockerze: faktury i płatności), 7 (`model/`, dbt: staging → intermediate → marty), 8 (`holidays/`, Nager.Date v4: święta w Polsce → `is_holiday` w `dim_date`) 9 (`sitemap/`, sitemapa pmdata.pl + daty z JSON-LD stron) i 10 (`airflow/`, Airflow 3.4 lokalnie w Dockerze: DAG `pipeline` = `pipeline.yml`) działają.
+Stan na 2026-12-02: etapy 1 (`nbp/`), 2 (`weather/`), 3 (`ga4/`, usługa 539646739), 4 (`search_console/`, `sc-domain:pmdata.pl`), 5 (`hubspot/`, konto testowe HubSpot: kontakty i deale), 6 (`odoo/`, Odoo 20 lokalnie w Dockerze: faktury i płatności), 7 (`model/`, dbt: staging → intermediate → marty), 8 (`holidays/`, Nager.Date v4: święta w Polsce → `is_holiday` w `dim_date`) 9 (`sitemap/`, sitemapa pmdata.pl + daty z JSON-LD stron) 10 (`airflow/`, Airflow 3.4 lokalnie w Dockerze: DAG `pipeline` = `pipeline.yml`) i 11 (`slack/`, n8n + Slack: AI Agent pisze SQL na martach `dw_prod`, model `openai/gpt-oss-120b` z OpenRouter; workflow wyłączony, wyniki w `slack/testy-odpowiedzi.md`) działają.
 Etap 7 ma `fct_leads` i `fct_traffic_daily` na wspólnych `dim_date` (z pogodą) i `dim_source`; faktury w EUR przelicza na PLN `int_invoices_converted_to_pln` (kurs NBP z ostatniego dnia notowań przed fakturą); `int_search_pages_with_articles` łączy `search_pages_daily` z sitemapą po adresie kanonicznym.
-Kolejność dalszych etapów (decyzja 2026-11-27): model semantyczny dbt (lokalnie) — zrobiony 2026-11-29 (metryki, encje `lead` i `source`, ratio; komendy `mf` w `model/README.md`; odłożone: `fct_payments` z datą płatności, `saved_queries`) → orkiestracja w Airflow (Docker na Macu) — zrobiona 2026-12-01 → powrót do GitHub Actions → pytania o dane przez Slack + n8n. dbt Cloud odrzucony — uzasadnienie w `docs/orkiestracja.md`.
+Kolejność dalszych etapów (decyzja 2026-11-27): model semantyczny dbt (lokalnie) — zrobiony 2026-11-29 (metryki, encje `lead` i `source`, ratio; komendy `mf` w `model/README.md`; odłożone: `fct_payments` z datą płatności, `saved_queries`) → orkiestracja w Airflow (Docker na Macu) — zrobiona 2026-12-01 → powrót do GitHub Actions → pytania o dane przez Slack + n8n — zrobione 2026-12-02 (odłożone: alerty w Slacku z martów, reguła „lider z małej próby” w prompcie). dbt Cloud odrzucony — uzasadnienie w `docs/orkiestracja.md`.
 Ingest Odoo działa tylko lokalnie — poza `pipeline.yml`. Znana luka w `nbp/`: `--lookback-days` nie sprawdza
 `MAX(effective_date)`, więc po przerwie dłuższej niż lookback trzeba podać `--start`.
 Automatyzacja: workflow `.github/workflows/pipeline.yml` (cron 1:41 Europe/Warsaw + `workflow_dispatch`, osobno od `ci.yml`),
@@ -42,6 +42,8 @@ Sprzątanie po zakończeniu projektu (konto HubSpot jest tymczasowe) — przypom
    i reguły `Bash(uv run --env-file .env --env-file gcp.env python -m odoo.*)` z `.claude/settings.local.json`.
 5. Airflow: `docker compose -p airflow down -v --rmi all` z folderu `airflow/`, usunięcie `airflow/.env` i katalogu ADC
    `~/.config/gcloud-api-ingestion-lab` (oraz `gcp.env`), gdy repo nie będzie już uruchamiane.
+6. Slack + n8n: usunięcie workflowu 030 i credentiali „Slack lab bot”, „BigQuery slack-reader”, „OpenRouter account” w n8n, konta usługi `slack-reader`
+   (z wpisem `READER` w liście dostępu `dw_prod`), aplikacji „Dane pmdata” w Slacku i klucza OpenRouter; rotacja klucza API n8n, który wyciekł do outputu sesji.
 
 Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2026-12-01 — prowadź go krok po kroku, robi to pierwszy raz):
 - `docker compose -p <projekt> stop` — zwalnia RAM, dane i obrazy zostają; `start` przywraca stan.
@@ -65,6 +67,7 @@ Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2
 - `.github/workflows/pipeline.yml` — codzienny ingest wszystkich źródeł; poświadczenia przez Workload Identity Federation
   (pula `github`, dostawca `api-ingestion-lab` wpuszcza tylko to repo) → konto `ingest-runner`. Konfiguracja w `docs/konfiguracja.md`.
 - `airflow/` — Airflow lokalnie (`docker compose -p airflow`, osobno od n8n i Odoo): `docker-compose.yaml` z montowaniem repo i ADC, `dags/pipeline.py`; uruchomienie i porównanie z `pipeline.yml` w `airflow/README.md`.
+- `slack/` — bot Slack w n8n (instancja z repo `n8n-runtime`), bez kodu Pythona: `workflow.json` (eksport bez identyfikatorów), `README.md` (konfiguracja i uruchomienie), `testy-odpowiedzi.md` (pytania, wzorce, wyniki przed i po zmianach promptu).
 - `docs/` — dokumenty przekrojowe: `konfiguracja.md` (wspólne środowisko GCP i WIF dla GitHub Actions), `orkiestracja.md` (porównanie wariantów orkiestracji i platform do uruchamiania ingestu), `warstwa-semantyczna.md` (dbt Semantic Layer a Apache Ossie). `uml-diagram.md` w korzeniu — diagram klas z kluczami łączącymi źródła i diagram sekwencji.
 - `pyproject.toml` + `uv.lock` — jedno środowisko dla wszystkich folderów (świadomie, bez osobnych projektów).
 - `.github/workflows/ci.yml` — job `tests`: `uv sync --frozen` + `uv run pytest`, bez dostępu do GCP; job `dbt-unit-tests`: WIF jak w `pipeline.yml`, `dbt deps` + unit testy dbt (`--select "test_type:unit"`), bo wykonują się w BigQuery.
