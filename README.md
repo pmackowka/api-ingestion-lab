@@ -6,6 +6,12 @@ Pobieranie danych z API w Pythonie i ładowanie ich do BigQuery — projekt do n
 
 ## Wynik
 
+Na końcu łańcucha jest bot w Slacku: pytanie zwykłym językiem, odpowiedź z liczbami z martów `dw_prod` w ciągu 1–2 minut ([`slack/`](slack/README.md)).
+
+![Pytanie na Slacku „Który kanał ma najlepszą konwersję sesji na leady?” i odpowiedź bota: Organic Search 11,9% (5 z 42), AI Assistant 33% z 3 sesji wymieniony osobno jako zbyt mała próba](docs/img/slack-konwersja-kanalow-mala-proba.png)
+
+Ta sama odpowiedź w pierwszej wersji brzmiała „Direct – 358%”: model złączył dwie tabele faktów o różnym ziarnie i pomnożył leady. Trzy poprawki promptu (ziarno tabel, kontekst liczb, próg próby) dały 11 z 11 poprawnych odpowiedzi na pytania testowe ze wzorcem z warstwy semantycznej — przebieg w [`slack/testy-odpowiedzi.md`](slack/testy-odpowiedzi.md).
+
 Model dbt w [`model/`](model/README.md) daje dwa fakty na wspólnych wymiarach `dim_date` i `dim_source`:
 
 - `fct_leads` — jeden wiersz = kontakt (lead) z HubSpota z sumą deali, faktur z Odoo i wpłat w PLN.
