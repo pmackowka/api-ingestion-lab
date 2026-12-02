@@ -58,6 +58,11 @@ Dwie metryki w jednej odpowiedzi: sprawdza, czy bot liczy tylko wygrane deale i 
 
 ![Pytanie o wygrane deale na kanale #dane i odpowiedź bota w wątku: 3 deale, 27 600 PLN](../docs/img/slack-deale-wygrane.png)
 
+- **Po poprawce promptu (kontekst liczb, Slack mrkdwn):** „*3* wygrane deale o łącznej wartości *27 600 PLN netto*.”
+- **Zgodna:** tak, z informacją o netto i z pogrubieniem bez widocznych gwiazdek
+
+![Ponowne pytanie o wygrane deale po poprawce promptu: 3 deale, 27 600 PLN netto, liczby pogrubione](../docs/img/slack-deale-wygrane-po-poprawce.png)
+
 ```bash
 cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics won_deals,won_amount
 ```
