@@ -6,7 +6,7 @@ Liczby są syntetyczne: leady, deale, faktury i wpłaty wgrywa generator do kont
 
 Oznaczenia: ✅ odpowiedź poprawna · ⚠️ liczby dobre, odpowiedź niepełna · ❌ odpowiedź błędna. Kolejność jest chronologiczna: pytania → zmiana w workflow → ponowny test tych samych pytań.
 
-**Wynik końcowy:** 10 z 11 ✅, 1 ⚠️ (pytanie 9 wskazuje lidera z małej próby).
+**Wynik końcowy:** 11 z 11 ✅ po trzech zmianach w workflow.
 
 ## Runda 1: proste pytania, prompt startowy
 
@@ -174,3 +174,16 @@ Te pytania wymagają średniej na dzień, połączenia dwóch tabel faktów albo
 - **Inny zakres dni:** bot liczy dni od pierwszego do ostatniego leada (2026-05-31 – 2026-11-23, 177 dni), wzorzec do ostatniego dnia ruchu (2026-12-01, 185 dni); oba zakresy są do obrony, a różnica w średnich to 0,01. Zdanie „≈ 62% (4 z 6,5)” jest niezgrabne, ale nie zmienia wniosku.
 
 ![Pytanie o leady w weekendy i święta po zmianie promptu: 0,08 wobec 0,13 leada na dzień, z ostrzeżeniem o małej próbie](../docs/img/slack-leady-dni-wolne-po-poprawce.png)
+
+## Zmiana 3 w workflow: lider z małej próby
+
+**Problem:** w pytaniu 9 bot ostrzegał o małej próbie, ale i tak wskazywał jako zwycięzcę kanał z 3 sesjami.
+
+**Zmiana:** w prompcie agenta doszedł punkt: w rankingu wskaźnika zwycięzcą może być tylko grupa z mianownikiem co najmniej 30 (np. 30 sesji), a grupę z mniejszym mianownikiem i wyższym wynikiem bot wymienia osobno jako wynik z małej próby. Próg 30 to reguła kciuka, nie test istotności; próg „10 zdarzeń” odrzuciłby też Organic Search (5 leadów).
+
+### ✅ 9. Który kanał ma najlepszą konwersję sesji na leady? — ponowny test
+
+- **Bot:** „*Organic Search* – 5 z 42 leadów, czyli *11,9 %* (5 / 42). *AI Assistant* miał wyższą konwersję (*33 %* = 1 / 3), ale tylko 3 sesje – próbka jest zbyt mała, by uznać ją za znaczącą.”
+- **Efekt:** zwycięzca i liczby zgodne ze wzorcem, wynik z małej próby wymieniony osobno; drobna pomyłka w słowach: „5 z 42 leadów” zamiast „5 leadów z 42 sesji”
+
+![Pytanie o konwersję sesji na leady według kanału po regule małej próby: Organic Search 11,9% (5 z 42), AI Assistant osobno jako mała próba](../docs/img/slack-konwersja-kanalow-mala-proba.png)
