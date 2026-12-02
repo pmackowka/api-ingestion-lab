@@ -46,6 +46,18 @@ Jednorazowo, przed pierwszym uruchomieniem:
 - **Test bez publikacji:** pytanie na kanale, potem w ciągu 5 minut **Execute workflow**. Nieopublikowany workflow nie zapisuje znacznika ostatniej wiadomości, więc bierze wszystko z ostatnich 5 minut — pytanie zadane wcześniej w tym oknie dostanie drugą odpowiedź.
 - **Wyłączenie:** strzałka obok **Publish** → **Unpublish** (albo `Cmd` + `U`). Stan na 2026-12-02: workflow wyłączony; sekrety zostają w credentialach n8n, więc pełne sprzątanie to usunięcie credentiali, klucza `slack-reader` i aplikacji Slacka.
 
+## Pokaz na żywo
+
+Workflow zostaje w n8n wyłączony, z podpiętymi credentialami. Przed pokazem:
+
+1. Sprawdź, czy marty mają świeże dane: `pipeline.yml` przepisuje je co noc, a w sandboxie BigQuery tabele wygasają po 60 dniach od zapisu. W repozytorium publicznym GitHub wyłącza zaplanowane workflowy po 60 dniach bez aktywności w repo ([dokumentacja](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)) — wtedy uruchom `pipeline.yml` ręcznie (`workflow_dispatch`).
+2. Uruchom Docker Desktop i n8n: w repo `n8n-runtime` `docker compose up -d`, edytor na `http://localhost:5678`.
+3. Włącz workflow (**Publish**) albo pokaż pojedyncze pytanie przez **Execute workflow** w ciągu 5 minut od wysłania.
+4. Zadaj na kanale `#dane` pytanie z [`testy-odpowiedzi.md`](testy-odpowiedzi.md), np. „Który kanał ma najlepszą konwersję sesji na leady?”, i pokaż wątek z odpowiedzią oraz przebieg w zakładce **Executions**.
+5. Po pokazie: **Unpublish**.
+
+Darmowy model w OpenRouter może zniknąć z oferty — wtedy w nodzie „OpenRouter Chat Model” wybierz inny darmowy model i powtórz kilka pytań testowych.
+
 ## Testy
 
 Pytania testowe, wzorcowe odpowiedzi i wyniki bota przed i po poprawkach promptu: [`testy-odpowiedzi.md`](testy-odpowiedzi.md).
