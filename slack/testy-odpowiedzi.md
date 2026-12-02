@@ -6,7 +6,7 @@ Liczby są syntetyczne: leady, deale, faktury i wpłaty wgrywa generator do kont
 
 ## Podsumowanie
 
-Przed poprawkami promptu: 8 z 11 poprawnych. Po poprawkach: 9 z 11 (pytania 9 i 10 czekają na ponowny test).
+Przed poprawkami promptu: 8 z 11 poprawnych. Po poprawkach: 9 z 11 poprawnych, 1 częściowo (pytanie 10 czeka na ponowny test).
 
 - ✅ 1. Leady w listopadzie
 - ✅ 2. Kanał z największą liczbą leadów
@@ -16,7 +16,7 @@ Przed poprawkami promptu: 8 z 11 poprawnych. Po poprawkach: 9 z 11 (pytania 9 i 
 - ✅ 6. Leady w każdym miesiącu
 - ✅ 7. Koszt leada z Google Ads (brak danych)
 - ❌ → ✅ 8. Sesje w deszczowe dni — poprawne po regułach ziarna w prompcie
-- ❌ 9. Konwersja sesji na leady według kanału
+- ❌ → ⚠️ 9. Konwersja sesji na leady według kanału — liczby poprawne, ale lider z 3 sesji zamiast kanału z sensowną próbą
 - ❌ 10. Leady w weekendy i święta
 - ✅ 11. Wpływ nowych artykułów na ruch (brak danych)
 
@@ -129,9 +129,11 @@ Zakres dni we wzorcach: od pierwszego do ostatniego dnia w `fct_traffic_daily` (
 - **Wzorzec:** Organic Search — 11,9% (5 leadów / 42 sesje); AI Assistant ma 33,3%, ale z 1 leada na 3 sesje, więc to przypadek, nie wynik
 - **Bot:** „*Direct* – 358 % (441 z 123) – najwyższy współczynnik konwersji sesji na leady.”
 - **Błąd:** bot złączył obie tabele faktów bezpośrednio: 7 leadów Direct × 63 wiersze ruchu Direct = 441 „leadów”; konwersja powyżej 100% go nie zatrzymała
-- **Po poprawce promptu:** czeka na test
+- **⚠️ Po poprawce promptu:** „*AI Assistant* – konwersja 33 % (1 z 3). Próba jest mała (łącznie < 10 leadów).” — złączenie naprawione (1 z 3 to prawdziwe liczby) i ostrzeżenie o małej próbie jest, ale odpowiedź nie podaje kanału, na którym można coś oprzeć: Organic Search 11,9% (5 z 42)
 
-![Pytanie o konwersję sesji na leady według kanału na kanale #dane i odpowiedź bota w wątku: Direct, 358% (441 z 123)](../docs/img/slack-konwersja-kanalow.png)
+![Pytanie o konwersję sesji na leady według kanału przed poprawką promptu: Direct, 358% (441 z 123)](../docs/img/slack-konwersja-kanalow.png)
+
+![Pytanie o konwersję sesji na leady według kanału po poprawce promptu: AI Assistant 33% (1 z 3) z ostrzeżeniem o małej próbie](../docs/img/slack-konwersja-kanalow-po-poprawce.png)
 
 ### 10. Czy w weekendy i święta przychodzi mniej leadów?
 
