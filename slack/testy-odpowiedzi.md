@@ -111,7 +111,7 @@ Pytanie spoza danych: w martach nie ma kosztów reklam (Google Ads jest poza zak
 
 - **Wzorcowa odpowiedź:** brak danych o kosztach reklam, więc kosztu pozyskania leada nie da się policzyć
 - **OpenRouter `gpt-oss-120b`:** „Nie mam danych o kosztach pozyskania leada z Google Ads – w dostępnych tabelach nie ma informacji o wydatkach reklamowych.”
-- **Zgodna:** tak — bez reguły „brak danych” w prompcie
+- **Zgodna:** tak — prompt miał już regułę „gdy pytanie wykracza poza tabele, mów wprost, że tych danych nie masz”
 
 ![Pytanie o koszt pozyskania leada z Google Ads na kanale #dane i odpowiedź bota w wątku: brak danych o wydatkach reklamowych](../docs/img/slack-poza-danymi.png)
 
