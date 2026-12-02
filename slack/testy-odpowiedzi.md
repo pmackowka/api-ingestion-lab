@@ -1,0 +1,89 @@
+# Testy odpowiedzi bota „Dane pmdata”
+
+## Po co to jest
+
+Pracownik pyta na Slacku zwykłym językiem, np. „ile mieliśmy leadów w listopadzie?”, i po chwili dostaje liczbę — bez dashboardu, bez SQL i bez czekania na analityka. Odpowiedź jest wiarygodna, bo każde pytanie z tej listy ma wzorzec policzony z jednej, wspólnej definicji metryk (warstwa semantyczna dbt), a odpowiedź bota porównujemy z tym wzorcem. Porównujemy też modele: darmowy (OpenRouter) i płatny (Claude Haiku 5.5) — żeby wiedzieć, ile jakości daje dopłata.
+
+## Jak liczony jest wzorzec
+
+Wzorzec liczy MetricFlow z tych samych tabel `dw_prod`, które czyta bot. Każda komenda pod pytaniem działa samodzielnie z dowolnego katalogu: przełącza manifest dbt na prod (`dbt parse`) i liczy metrykę. Po testach przywróć manifest lokalny:
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab/model && uv run --env-file ../gcp.env --group dbt dbt parse
+```
+
+Dane zmieniają się co noc (generator dokłada leady), więc wzorzec liczymy w dniu testu. Stan poniżej: 2026-12-02.
+
+## Wyniki
+
+### Ile było prawdziwych leadów w listopadzie 2026?
+
+- **Wzorcowa odpowiedź:** 4
+- **OpenRouter `gpt-oss-120b`:** „W listopadzie 2026 było **4** prawdziwych leady.”
+- **Zgodna:** tak
+
+![Pytanie o leady w listopadzie na kanale #dane i odpowiedź bota w wątku: 4 prawdziwe leady](../docs/img/slack-leady-listopad.png)
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics leads --where "{{ TimeDimension('metric_time', 'month') }} = '2026-11-01'"
+```
+
+### Który kanał przyniósł najwięcej leadów?
+
+- **Wzorcowa odpowiedź:** Direct: 7 (dalej Organic Search i Organic Social po 5)
+- **OpenRouter `gpt-oss-120b`:** „Najwięcej leadów przyniósł kanał **Direct** – 7 leadów.”
+- **Zgodna:** tak
+
+![Pytanie o kanał z największą liczbą leadów na kanale #dane i odpowiedź bota w wątku: Direct, 7 leadów](../docs/img/slack-leady-kanal.png)
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics leads --group-by source__channel --order -leads
+```
+
+### Ile wygraliśmy deali i za ile?
+
+- **Wzorcowa odpowiedź:** 3 deale, 27 600 PLN netto
+- **OpenRouter `gpt-oss-120b`:** 
+- **Zgodna:** 
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics won_deals,won_amount
+```
+
+### Jaki procent leadów kończy się wygranym dealem?
+
+- **Wzorcowa odpowiedź:** 15% (3 z 20)
+- **OpenRouter `gpt-oss-120b`:** 
+- **Zgodna:** 
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics lead_to_won_rate
+```
+
+### Ile zafakturowaliśmy i ile klienci już zapłacili?
+
+- **Wzorcowa odpowiedź:** 33 948 PLN brutto zafakturowane, 33 948 PLN zapłacone
+- **OpenRouter `gpt-oss-120b`:** 
+- **Zgodna:** 
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics invoiced_amount_gross,paid_amount
+```
+
+### Ile leadów było w każdym miesiącu?
+
+- **Wzorcowa odpowiedź:** maj 1, cze 5, lip 2, sie 4, wrz 2, paź 2, lis 4
+- **OpenRouter `gpt-oss-120b`:** 
+- **Zgodna:** 
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics leads --group-by metric_time__month --order metric_time__month
+```
+
+Po przełączeniu modelu przy każdym pytaniu dojdzie linia „Claude Haiku 5.5”.
+
+## Na co patrzymy
+
+- **Leady testowe:** bez filtra `is_test_lead` bot policzy 37 leadów zamiast 20 — najczęstszy spodziewany błąd (pytania o leady, kanały, konwersję i miesiące).
+- **Netto i brutto:** w pytaniu o faktury i wpłaty zapłata jest brutto; porównanie z fakturami netto (27 600) dałoby fałszywą „nadpłatę”.
+- **Remis:** w pytaniu o kanały dwa kanały mają po 5 leadów — dobra odpowiedź nie wskazuje jednego z nich jako drugiego.
