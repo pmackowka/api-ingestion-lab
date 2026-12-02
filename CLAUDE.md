@@ -99,7 +99,7 @@ Zmiana zależności → commit razem z `uv.lock` (CI leci na `--frozen`).
 
 ## Konwencje
 
-- Kod i nazwy po angielsku, docstringi (jedno zdanie) i README po polsku. Bez komentarzy w kodzie i YAML — wyjątki: każdy test dbt ma jedną linię komentarza z typem testu (generic wbudowany, generic z paczki, singular, unit), a każdy blok warstwy semantycznej w YAML (`time_spine`, `semantic_model`, `entity`, `dimension`, `granularity`, `metrics`) — linię `# warstwa semantyczna`; własne testy generic — z paczki (`dbt_utils`), nie z własnych makr.
+- Kod i nazwy po angielsku, docstringi (jedno zdanie) i README po polsku. Bez komentarzy w kodzie i YAML — wyjątki: każdy test dbt ma jedną linię komentarza z typem testu (generic wbudowany, generic z paczki, singular, unit), a każdy blok warstwy semantycznej w YAML (`time_spine`, `semantic_model`, `entity`, `dimension`, `granularity`, `metrics`, `saved_queries`) — linię `# warstwa semantyczna`; `model/models/marts/_marts__saved_queries.yml` ma na górze komentarz, czym są zapisane zapytania (decyzja Piotra 2026-12-02); własne testy generic — z paczki (`dbt_utils`), nie z własnych makr.
 - Fakty o API (limity, kody błędów, format odpowiedzi) sprawdzaj na żywo albo w dokumentacji
   i zapisuj w README folderu z datą sprawdzenia — nie z pamięci.
 - Wzorzec ingestu (z `nbp/`): okna/paginacja → pobranie → spłaszczenie do wierszy → load do
