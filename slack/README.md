@@ -21,6 +21,31 @@ Pytanie w języku naturalnym na kanale Slack → workflow n8n (instancja z repo 
 - Odpowiedź przychodzi po 1–2 minutach: n8n sprawdza kanał co minutę, a agent potrzebuje kilkudziesięciu sekund na zapytania do BigQuery.
 - Bot widzi tylko 4 marty `dw_prod` (`fct_leads`, `fct_traffic_daily`, `dim_date`, `dim_source`). Artykułów, Search Console i kosztów reklam nie ma, więc na takie pytania odpowiada „brak danych”.
 
+## Konfiguracja
+
+Jednorazowo, przed pierwszym uruchomieniem:
+
+1. **Slack:** aplikacja wewnętrzna w workspace z zakresami bota `channels:history`, `channels:read`, `chat:write`; zainstaluj ją w workspace i zaproś bota na kanał (`/invite @<bot>`) — bez tego Channel → History zwraca `not_in_channel`. ID kanału: szczegóły kanału w Slacku, na dole okna.
+2. **BigQuery:** konto usługi `slack-reader` z prawem `READER` tylko w datasecie `dw_prod` i rolą `bigquery.jobUser` w projekcie. Uprawnienie do datasetu nadaje się przez edycję jego listy dostępu (`bq add-iam-policy-binding -d` wymaga u Google dodania projektu do allowlisty):
+
+   ```bash
+   SA=slack-reader@api-ingestion-lab-bq.iam.gserviceaccount.com
+   gcloud iam service-accounts create slack-reader --project=api-ingestion-lab-bq
+   bq show --format=prettyjson api-ingestion-lab-bq:dw_prod > dw_prod.json   # dopisz do "access": {"role": "READER", "userByEmail": "<SA>"}
+   bq update --source dw_prod.json api-ingestion-lab-bq:dw_prod && rm dw_prod.json
+   gcloud projects add-iam-policy-binding api-ingestion-lab-bq --member=serviceAccount:$SA --role=roles/bigquery.jobUser --condition=None
+   gcloud iam service-accounts keys create slack-reader.json --iam-account=$SA   # wklej do credentialu n8n, potem usuń plik
+   ```
+
+3. **n8n — credentiale:** Slack API (token bota `xoxb-…`) jako „Slack lab bot”, Google Service Account (klucz `slack-reader`) jako „BigQuery slack-reader”, OpenRouter (klucz API) jako „OpenRouter account”.
+4. **n8n — workflow:** nowy workflow → menu `⋯` → **Import from File** → [`workflow.json`](workflow.json). W nodach „Pobierz nowe wiadomości” i „Odpowiedz w wątku” wstaw ID kanału w miejsce `<slack-channel-id>` i wybierz credentiale (plik ma tylko ich nazwy, bez ID i sekretów).
+
+## Uruchomienie
+
+- **Włączenie:** **Publish** w edytorze workflowu. Od tej chwili n8n co minutę sprawdza kanał, a pytanie wysłane na kanał (nie w wątku) dostaje odpowiedź w wątku po 1–2 minutach. Wyniki uruchomień: zakładka **Executions**.
+- **Test bez publikacji:** pytanie na kanale, potem w ciągu 5 minut **Execute workflow**. Nieopublikowany workflow nie zapisuje znacznika ostatniej wiadomości, więc bierze wszystko z ostatnich 5 minut — pytanie zadane wcześniej w tym oknie dostanie drugą odpowiedź.
+- **Wyłączenie:** strzałka obok **Publish** → **Unpublish** (albo `Cmd` + `U`). Stan na 2026-12-02: workflow wyłączony; sekrety zostają w credentialach n8n, więc pełne sprzątanie to usunięcie credentiali, klucza `slack-reader` i aplikacji Slacka.
+
 ## Testy
 
 Pytania testowe, wzorcowe odpowiedzi i wyniki bota przed i po poprawkach promptu: [`testy-odpowiedzi.md`](testy-odpowiedzi.md).
