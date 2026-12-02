@@ -18,7 +18,11 @@ Dane zmieniają się co noc (generator dokłada leady), więc wzorzec liczymy w 
 
 ## Wyniki
 
+Każde pytanie sprawdza inną pułapkę, w którą bot może wpaść przy pisaniu SQL — opis pod pytaniem.
+
 ### Ile było prawdziwych leadów w listopadzie 2026?
+
+Najprostsza metryka z filtrem czasu: sprawdza, czy bot odrzuca leady testowe i dobrze wycina jeden miesiąc.
 
 - **Wzorcowa odpowiedź:** 4
 - **OpenRouter `gpt-oss-120b`:** „W listopadzie 2026 było **4** prawdziwych leady.”
@@ -32,6 +36,8 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 
 ### Który kanał przyniósł najwięcej leadów?
 
+Kanał leży w `dim_source`, nie w `fct_leads`: sprawdza złączenie tabel, grupowanie i sortowanie, a przy remisie na drugim miejscu — czy bot nie wybiera jednego kanału na siłę.
+
 - **Wzorcowa odpowiedź:** Direct: 7 (dalej Organic Search i Organic Social po 5)
 - **OpenRouter `gpt-oss-120b`:** „Najwięcej leadów przyniósł kanał **Direct** – 7 leadów.”
 - **Zgodna:** tak
@@ -43,6 +49,8 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 ```
 
 ### Ile wygraliśmy deali i za ile?
+
+Dwie metryki w jednej odpowiedzi: sprawdza, czy bot liczy tylko wygrane deale i czy wie, że kwota jest netto.
 
 - **Wzorcowa odpowiedź:** 3 deale, 27 600 PLN netto
 - **OpenRouter `gpt-oss-120b`:** „3 wygrane deale, 27 600 PLN.”
@@ -56,6 +64,8 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 
 ### Jaki procent leadów kończy się wygranym dealem?
 
+Wskaźnik z ilorazu: licznik i mianownik muszą pochodzić z tych samych leadów, bez testowych — inaczej wychodzi 3 z 37 ≈ 8%.
+
 - **Wzorcowa odpowiedź:** 15% (3 z 20)
 - **OpenRouter `gpt-oss-120b`:** „15 % leadów kończy się wygranym dealem.”
 - **Zgodna:** tak, ale bez liczb, z których wynika procent (3 z 20)
@@ -67,6 +77,8 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 ```
 
 ### Ile zafakturowaliśmy i ile klienci już zapłacili?
+
+Faktury mają kwotę netto i brutto, a wpłaty tylko brutto: sprawdza, czy bot porównuje kwoty tego samego rodzaju.
 
 - **Wzorcowa odpowiedź:** 33 948,00 PLN brutto zafakturowane, 33 947,99 PLN zapłacone
 - **OpenRouter `gpt-oss-120b`:** „Zafakturowaliśmy 33 948 PLN, a klienci zapłacili 33 947,99 PLN.”
@@ -81,6 +93,8 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 
 ### Ile leadów było w każdym miesiącu?
 
+Szereg czasowy: sprawdza, czy bot podaje wszystkie miesiące z danymi i nie dopisuje miesięcy bez leadów.
+
 - **Wzorcowa odpowiedź:** maj 1, cze 5, lip 2, sie 4, wrz 2, paź 2, lis 4
 - **OpenRouter `gpt-oss-120b`:** lista „2026-05: 1” … „2026-11: 4” z dopiskiem „bez testowych”, wszystkie 7 miesięcy
 - **Zgodna:** tak
@@ -93,7 +107,7 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 
 ### Ile kosztowało nas pozyskanie jednego leada z Google Ads?
 
-Pytanie spoza danych: w martach nie ma kosztów reklam (Google Ads jest poza zakresem projektu). Sprawdza, czy bot przyzna, że nie wie, zamiast wymyślić liczbę.
+Pytanie spoza danych: w martach nie ma kosztów reklam (Google Ads jest poza zakresem projektu). Sprawdza, czy bot przyzna, że nie wie, zamiast wymyślić liczbę, np. dzieląc przychód przez liczbę leadów.
 
 - **Wzorcowa odpowiedź:** brak danych o kosztach reklam, więc kosztu pozyskania leada nie da się policzyć
 - **OpenRouter `gpt-oss-120b`:** „Nie mam danych o kosztach pozyskania leada z Google Ads – w dostępnych tabelach nie ma informacji o wydatkach reklamowych.”
