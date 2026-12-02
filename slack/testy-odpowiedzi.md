@@ -4,7 +4,9 @@ Pracownik pyta na Slacku zwykłym językiem, np. „ile mieliśmy leadów w list
 
 Liczby są syntetyczne: leady, deale, faktury i wpłaty wgrywa generator do konta testowego HubSpot i lokalnego Odoo (z kliknięć w kontakt na pmdata.pl). Przepływ i definicje metryk są jak w firmie, same kwoty nie dotyczą żadnego klienta. Dane zmieniają się co noc, więc wzorce dotyczą stanu z 2026-12-02.
 
-## Podsumowanie: 8 z 11 poprawnych
+## Podsumowanie
+
+Przed poprawkami promptu: 8 z 11 poprawnych. Po poprawkach: 9 z 11 (pytania 9 i 10 czekają na ponowny test).
 
 - ✅ 1. Leady w listopadzie
 - ✅ 2. Kanał z największą liczbą leadów
@@ -13,7 +15,7 @@ Liczby są syntetyczne: leady, deale, faktury i wpłaty wgrywa generator do kont
 - ✅ 5. Faktury i wpłaty
 - ✅ 6. Leady w każdym miesiącu
 - ✅ 7. Koszt leada z Google Ads (brak danych)
-- ❌ 8. Sesje w deszczowe dni
+- ❌ → ✅ 8. Sesje w deszczowe dni — poprawne po regułach ziarna w prompcie
 - ❌ 9. Konwersja sesji na leady według kanału
 - ❌ 10. Leady w weekendy i święta
 - ✅ 11. Wpływ nowych artykułów na ruch (brak danych)
@@ -101,7 +103,9 @@ Pytania 1–7 dotyczą jednej metryki. Pytania 8–11 wymagają średniej na dzi
 
 ![Pytanie o wpływ nowych artykułów na ruch na kanale #dane i odpowiedź bota w wątku: brak danych o publikacjach artykułów](../docs/img/slack-artykuly-ruch.png)
 
-## ❌ Niepoprawne odpowiedzi
+## ❌ Błędne odpowiedzi i ich poprawka
+
+Poprawka: w prompcie doszły reguły o ziarnie tabel — każdą tabelę faktów agreguj osobno przed złączeniem, średnią „na dzień” licz przez dni kalendarzowe z `dim_date` (dni bez danych = 0), konwersja powyżej 100% oznacza błąd złączenia.
 
 Zakres dni we wzorcach: od pierwszego do ostatniego dnia w `fct_traffic_daily` (2026-05-31 – 2026-12-01, 185 dni); dni bez ruchu i bez leadów liczą się jako zero.
 
@@ -112,9 +116,11 @@ Zakres dni we wzorcach: od pierwszego do ostatniego dnia w `fct_traffic_daily` (
 - **Wzorzec:** nie — 1,66 sesji na deszczowy dzień (123 sesje / 74 dni) wobec 1,74 na dzień bez deszczu (193 / 111); przy 316 sesjach to różnica bez znaczenia
 - **Bot:** „*Tak.* Średnia liczba sesji w deszczowe dni wynosi 1,81 (123 sesje / 68 dni), a w dni bezdeszczowe 1,69 (193 sesje / 114 dni).”
 - **Błąd:** „68 dni” i „114 dni” to liczby wierszy `dzień × źródło`, nie dni, więc wniosek wyszedł odwrotny; do tego `**` widoczne mimo reguły formatowania Slacka
-- **Po poprawce promptu:** czeka na test
+- **✅ Po poprawce promptu:** „Dni deszczowe: *1,66 sesji* (123 sesje / 74 dni), dni nie-deszczowe: *1,74 sesji* (193 sesje / 111 dni). W deszczowe dni sesji jest nieco mniej niż w dni bez deszczu.” — liczby i wniosek zgodne ze wzorcem, pogrubienie bez gwiazdek
 
-![Pytanie o sesje w deszczowe dni na kanale #dane i odpowiedź bota w wątku: tak, 1,81 wobec 1,69](../docs/img/slack-sesje-deszcz.png)
+![Pytanie o sesje w deszczowe dni przed poprawką promptu: tak, 1,81 wobec 1,69](../docs/img/slack-sesje-deszcz.png)
+
+![Pytanie o sesje w deszczowe dni po poprawce promptu: 1,66 wobec 1,74 sesji na dzień, w deszczowe dni nieco mniej](../docs/img/slack-sesje-deszcz-po-poprawce.png)
 
 ### 9. Który kanał ma najlepszą konwersję sesji na leady?
 
