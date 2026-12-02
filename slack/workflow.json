@@ -1,0 +1,313 @@
+{
+  "name": "030 — Slack: pytania o dane (Schedule, Slack History, AI Agent, BigQuery Tool)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "b357334b-b886-47ac-84b6-139e82b05ca4",
+      "name": "Co minutę",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Schedule Trigger uruchamia workflow co 1 minutę. Zastępuje webhook Slacka: lokalny n8n nie ma publicznego adresu, więc sam odpytuje kanał (polling). Przekazuje dalej pusty item, który tylko startuje łańcuch. Przez to odpowiedź przychodzi z opóźnieniem do minuty plus czas pracy agenta."
+    },
+    {
+      "parameters": {
+        "resource": "channel",
+        "operation": "history",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<slack-channel-id>"
+        },
+        "returnAll": true,
+        "filters": {
+          "oldest": "={{ $json.oldest }}"
+        }
+      },
+      "id": "15532927-f2af-4aef-aba8-2199b1ae62f3",
+      "name": "Pobierz nowe wiadomości",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "<credential-id>",
+          "name": "Slack lab bot"
+        }
+      },
+      "notes": "Slack Channel → History pobiera z kanału #dane (ID <slack-channel-id>) wszystkie wiadomości nowsze niż oldest z poprzedniego node'a. Działa na credentialu „Slack lab bot”, a bot musi być członkiem kanału, inaczej Slack zwróci not_in_channel. Odpowiedzi w wątkach zwykle tu nie trafiają, bo Slack zwraca tylko wiadomości z głównej osi kanału. Przekazuje dalej item na każdą wiadomość, łącznie z wiadomościami botów i zdarzeniami systemowymi."
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "api-ingestion-lab-bq"
+        },
+        "sqlQuery": "select string_agg(line, '\\n' order by table_name, ord, field_path) as schema_doc\nfrom (\n  select table_name, 0 as ord, '' as field_path,\n    format('\\nTabela %s: %s', table_name, trim(option_value, '\"')) as line\n  from `api-ingestion-lab-bq.dw_prod.INFORMATION_SCHEMA.TABLE_OPTIONS`\n  where option_name = 'description'\n    and table_name in ('fct_leads', 'fct_traffic_daily', 'dim_date', 'dim_source')\n  union all\n  select table_name, 1 as ord, field_path,\n    format('- %s.%s (%s): %s', table_name, field_path, data_type, ifnull(description, '')) as line\n  from `api-ingestion-lab-bq.dw_prod.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`\n  where table_name in ('fct_leads', 'fct_traffic_daily', 'dim_date', 'dim_source')\n)",
+        "options": {
+          "location": "EU"
+        }
+      },
+      "id": "4dc8f79f-93a3-48b7-9619-a5955e48bc1b",
+      "name": "Opisy martów",
+      "type": "n8n-nodes-base.googleBigQuery",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "<credential-id>",
+          "name": "BigQuery slack-reader"
+        }
+      },
+      "notes": "BigQuery Execute Query pobiera z INFORMATION_SCHEMA opisy tabel i kolumn czterech martów dw_prod: fct_leads, fct_traffic_daily, dim_date i dim_source. Zapytanie skleja wszystko przez string_agg w jeden wiersz schema_doc, żeby agent uruchomił się raz na pytanie, a nie raz na kolumnę. Wykonuje się raz na każde pytanie jako konto slack-reader (tylko odczyt dw_prod), w lokalizacji EU. Przekazuje dalej schema_doc, który trafia do system promptu Agenta danych."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Filtruj nowe pytania').item.json.text }}",
+        "options": {
+          "systemMessage": "=Odpowiadasz na pytania o dane pmdata.pl zadawane na Slacku.\n\nZasady:\n- Liczby bierzesz wyłącznie z narzędzia „Zapytanie do dw_prod”; nie zgadujesz wyników.\n- Piszesz tylko SELECT i tylko na 4 tabelach: fct_leads, fct_traffic_daily, dim_date, dim_source, zawsze z pełną nazwą `api-ingestion-lab-bq.dw_prod.<tabela>`.\n- Przy zapytaniach o leady zawsze filtrujesz `where not is_test_lead`.\n- `paid_amount` to kwota brutto: porównujesz ją z `invoiced_amount_gross`, nie z kwotą netto.\n- Kwoty podajesz w PLN.\n- Odpowiedź po polsku, krótka, z liczbami. Bez SQL, chyba że użytkownik o niego poprosi.\n- Gdy pytania nie da się policzyć z dostępnych tabel, piszesz wprost, czego brakuje. Nie szacujesz i nie podstawiasz innej metryki.\n\nKontekst liczb:\n- Przy każdej kwocie podajesz walutę i czy to netto, czy brutto (według opisu kolumny), np. „27 600 PLN netto”.\n- Przy każdym procencie podajesz licznik i mianownik, np. „15% (3 z 20)”.\n\nFormat — Slack mrkdwn, nie Markdown:\n- Pogrubienie pojedynczą gwiazdką: *tekst*, nigdy **tekst**.\n- Listy zaczynasz myślnikiem.\n- Bez nagłówków # i bez tabel Markdown.\n\nZiarno tabel i liczenie:\n- fct_traffic_daily ma wiersz na dzień × source_medium, fct_leads wiersz na kontakt. Każdą tabelę faktów agregujesz osobno (osobne CTE) do wspólnego klucza, np. kanału albo dnia, i dopiero wtedy łączysz wyniki. Nigdy nie łączysz fct_leads z fct_traffic_daily bezpośrednio.\n- Średnia „na dzień”: najpierw sumujesz do dnia, a mianownikiem jest liczba dni kalendarzowych z dim_date w zakresie danych; dni bez wierszy liczą się jako 0.\n- Porównując grupy dni (np. weekendy i święta wobec dni roboczych), porównujesz średnią na dzień, nie udział w sumie; grupy muszą być rozłączne.\n- Kontrola sensu przed odpowiedzią: konwersja powyżej 100% albo suma większa niż w tabeli źródłowej oznacza błąd złączenia — poprawiasz zapytanie. Gdy w grupie jest mniej niż 10 zdarzeń, zaznaczasz, że próba jest mała.\n\nSchemat martów (tabele, kolumny, typy, opisy):\n{{ $json.schema_doc }}"
+        }
+      },
+      "id": "9f1b099e-ad1f-4bd0-8549-06edd1570f02",
+      "name": "Agent danych",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1104,
+        0
+      ],
+      "notes": "AI Agent odpowiada na pytanie z node'a „Filtruj nowe pytania” (pole text) danymi z martów dw_prod. System prompt narzuca zasady: tylko SELECT na 4 tabelach z pełną nazwą, not is_test_lead przy leadach, paid_amount jako brutto, kwoty w PLN, krótko i bez SQL; na końcu dokleja schema_doc z node'a „Opisy martów”. Model daje OpenRouter Chat Model, a liczby pochodzą z narzędzia „Zapytanie do dw_prod”, które agent może wołać kilka razy. Przekazuje dalej pole output z gotową odpowiedzią po polsku."
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "id": "b73591d4-d37b-4656-8178-1c1aff8bfda2",
+      "name": "OpenRouter Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        240
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "<credential-id>",
+          "name": "OpenRouter account"
+        }
+      },
+      "notes": "Model językowy Agenta danych: OpenRouter z darmowym modelem openai/gpt-oss-120b na credentialu „OpenRouter account”. Pisze SQL dla narzędzia „Zapytanie do dw_prod” i zamienia zwrócone wiersze na krótką odpowiedź. Model zmienia się tylko tutaj, np. na Claude Haiku przez Anthropic Chat Model, gdy jakość odpowiedzi nie wystarczy. Nie ma wyjścia main: działa jako subnode podłączony do agenta."
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "projectId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "api-ingestion-lab-bq"
+        },
+        "sqlQuery": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('sql', 'Jedno zapytanie SELECT w BigQuery Standard SQL na martach dw_prod, z pełnymi nazwami tabel w backtickach') }}",
+        "options": {
+          "location": "EU"
+        }
+      },
+      "id": "c426114a-cb70-4bd7-8e3a-af4eabd30d4b",
+      "name": "Zapytanie do dw_prod",
+      "type": "n8n-nodes-base.googleBigQueryTool",
+      "typeVersion": 2.1,
+      "position": [
+        1232,
+        240
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "<credential-id>",
+          "name": "BigQuery slack-reader"
+        }
+      },
+      "notes": "Narzędzie Agenta danych: BigQuery Execute Query, w którym treść SQL wpisuje model przez $fromAI('sql'). Zapytanie idzie jako konto slack-reader, które widzi tylko dw_prod i nie może niczego zmienić, więc dane chroni IAM, a nie prompt. Działa w projekcie api-ingestion-lab-bq, w lokalizacji EU. Zwraca agentowi wiersze wyniku, z których on buduje odpowiedź."
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "<slack-channel-id>"
+        },
+        "text": "={{ $json.output.replaceAll('**', '*') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "thread_ts": {
+            "replyValues": {
+              "thread_ts": "={{ $('Filtruj nowe pytania').item.json.ts }}"
+            }
+          }
+        }
+      },
+      "id": "6279dba9-2adc-4bcd-b714-c9f3aee4baa5",
+      "name": "Odpowiedz w wątku",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1424,
+        0
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "<credential-id>",
+          "name": "Slack lab bot"
+        }
+      },
+      "notes": "Slack Message → Send publikuje odpowiedź agenta (pole output) na kanale #dane. thread_ts to ts pytania z node'a „Filtruj nowe pytania”, więc odpowiedź ląduje w wątku pod pytaniem, a nie jako nowa wiadomość na kanale. Stopka z linkiem do workflow n8n jest wyłączona. To ostatni node; odpowiedź bota siedzi w wątku i ma bot_id, więc kolejny polling nie potraktuje jej jako pytania."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Znacznik ostatnio przetworzonej wiadomości trzymany w static data workflow.\n// Static data nie jest dostępne w wyrażeniach, tylko w Code node, dlatego osobny node przed Slack History.\n// Pierwsze uruchomienie (brak znacznika): tylko ostatnie 5 minut, żeby nie odpowiadać na historię kanału.\nconst staticData = $getWorkflowStaticData('global');\nconst lastTs = staticData.lastTs ?? (Date.now() / 1000 - 300).toFixed(6);\n\n// Node Slack parsuje filtr oldest przez new Date(), więc potrzebuje daty (ISO), nie ts Slacka.\n// ISO ma tylko milisekundy: Math.floor zaokrągla w dół, więc Slack może oddać też wiadomość = lastTs,\n// a „Filtruj nowe pytania” odrzuca ją porównaniem z pełnym lastTs (mikrosekundy).\nconst oldest = new Date(Math.floor(Number(lastTs) * 1000)).toISOString();\nreturn [{ json: { oldest, lastTs } }];"
+      },
+      "id": "c1676f92-1cbb-4a10-bf03-2ea103b6cde0",
+      "name": "Ustal oldest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "notes": "Code node odczytuje ze static data workflow znacznik czasu ostatnio przetworzonej wiadomości (lastTs, format Slacka sekundy.mikrosekundy); gdy go jeszcze nie ma, bierze chwilę sprzed 5 minut, żeby nie odpowiadać na starą historię kanału. Istnieje osobno, bo static data jest dostępne tylko w Code node, a nie w wyrażeniach node'a Slack. Zwraca dwa pola: oldest jako datę ISO (z milisekundami zaokrąglonymi w dół), bo node Slack parsuje filtr oldest przez new Date(), oraz lastTs w pełnej precyzji. oldest trafia do „Pobierz nowe wiadomości”, a lastTs czyta „Filtruj nowe pytania”, który odrzuca wiadomości nie nowsze niż lastTs."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Zostawia tylko nowe pytania ludzi: bez wiadomości botów, zdarzeń systemowych (subtype)\n// i odpowiedzi w wątkach. ts Slacka ma stały format \"1234567890.123456\", więc porównanie stringów\n// jest dokładne; Number() traciłby mikrosekundy (16 cyfr znaczących to granica precyzji double).\nconst staticData = $getWorkflowStaticData('global');\nconst lastTs = $('Ustal oldest').first().json.lastTs;\nconst messages = $input.all().map(item => item.json).filter(m => m.ts);\n\n// Najnowszy ts ze WSZYSTKICH pobranych wiadomości (także botów), żeby znacznik zawsze szedł do przodu.\nstaticData.lastTs = messages.reduce((max, m) => (m.ts > max ? m.ts : max), lastTs);\n\nconst questions = messages\n  .filter(m => m.ts > lastTs)\n  .filter(m => !m.bot_id && !m.subtype)\n  .filter(m => !m.thread_ts || m.thread_ts === m.ts)\n  .filter(m => (m.text ?? '').trim() !== '')\n  .sort((a, b) => (a.ts < b.ts ? -1 : 1));\n\n// Pusta lista = koniec wykonania, kolejne nody się nie uruchamiają.\nreturn questions.map(m => ({ json: { ts: m.ts, user: m.user, text: m.text } }));"
+      },
+      "id": "b56cda38-ff56-4331-98e2-09af5406cefb",
+      "name": "Filtruj nowe pytania",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "notes": "Code node zostawia tylko nowe pytania ludzi: odrzuca wiadomości botów (bot_id), zdarzenia systemowe (subtype), odpowiedzi w wątkach, puste teksty i wszystko, co nie jest nowsze niż lastTs z node'a „Ustal oldest” (porównanie stringów z pełnymi mikrosekundami). Zapisuje w static data najnowszy ts ze wszystkich pobranych wiadomości, żeby następne uruchomienie zaczęło od tego miejsca; zapis działa tylko w aktywnym workflow, nie w testach ręcznych. Gdy pytań nie ma, zwraca pustą listę i wykonanie kończy się tutaj. Przekazuje dalej item na pytanie z polami ts, user i text, z których korzystają Agent danych i node odpowiedzi."
+    }
+  ],
+  "connections": {
+    "Opisy martów": {
+      "main": [
+        [
+          {
+            "node": "Agent danych",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent danych": {
+      "main": [
+        [
+          {
+            "node": "Odpowiedz w wątku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent danych",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zapytanie do dw_prod": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent danych",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Co minutę": {
+      "main": [
+        [
+          {
+            "node": "Ustal oldest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ustal oldest": {
+      "main": [
+        [
+          {
+            "node": "Pobierz nowe wiadomości",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pobierz nowe wiadomości": {
+      "main": [
+        [
+          {
+            "node": "Filtruj nowe pytania",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtruj nowe pytania": {
+      "main": [
+        [
+          {
+            "node": "Opisy martów",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
