@@ -6,7 +6,7 @@ Liczby są syntetyczne: leady, deale, faktury i wpłaty wgrywa generator do kont
 
 Oznaczenia: ✅ odpowiedź poprawna · ⚠️ liczby dobre, odpowiedź niepełna · ❌ odpowiedź błędna. Kolejność jest chronologiczna: pytania → zmiana w workflow → ponowny test tych samych pytań.
 
-**Wynik końcowy:** 9 z 11 ✅, 2 ⚠️ (pytanie 5 nie było testowane ponownie po zmianie 1, pytanie 9 wskazuje lidera z małej próby).
+**Wynik końcowy:** 10 z 11 ✅, 1 ⚠️ (pytanie 9 wskazuje lidera z małej próby).
 
 ## Runda 1: proste pytania, prompt startowy
 
@@ -152,6 +152,13 @@ Te pytania wymagają średniej na dzień, połączenia dwóch tabel faktów albo
 - **Efekt:** liczby i wniosek zgodne ze wzorcem, pogrubienie bez gwiazdek
 
 ![Pytanie o sesje w deszczowe dni po zmianie promptu: 1,66 wobec 1,74 sesji na dzień, w deszczowe dni nieco mniej](../docs/img/slack-sesje-deszcz-po-poprawce.png)
+
+### ✅ 5. Ile zafakturowaliśmy i ile klienci już zapłacili? — ponowny test
+
+- **Bot:** „Zafakturowaliśmy *33 948 PLN brutto*. Klienci zapłacili *33 947,99 PLN brutto*.”
+- **Efekt:** obie kwoty oznaczone jako brutto, grosz różnicy podany dokładnie; reguła kontekstu liczb ze zmiany 1 działa też na kwotach brutto
+
+![Pytanie o faktury i wpłaty po zmianach promptu: 33 948 PLN brutto zafakturowane, 33 947,99 PLN brutto zapłacone](../docs/img/slack-faktury-wplaty-po-poprawce.png)
 
 ### ⚠️ 9. Który kanał ma najlepszą konwersję sesji na leady? — ponowny test
 
