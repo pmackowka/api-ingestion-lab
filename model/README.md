@@ -55,6 +55,7 @@ uv run --env-file ../gcp.env --group dbt dbt show --select fct_leads           #
 | `dim_source` | mart (tabela) | para `source / medium` | źródło ujednolicone seedem `source_aliases` i kanał |
 | `fct_traffic_daily` | mart (tabela) | dzień × `source / medium` | sesje i kliknięcia w kontakt z GA4 |
 | `fct_leads` | mart (tabela) | kontakt (lead) | lead z sumą deali, wygranych, faktur i wpłat |
+| `fct_payments` | mart (tabela) | wpłata | wpłata w PLN po dniu wpłaty, z leadem i źródłem |
 
 ## Warstwa semantyczna
 
@@ -63,12 +64,14 @@ Metryki są zdefiniowane raz w [`_marts__models.yml`](models/marts/_marts__model
 | Element | Gdzie | Co znaczy |
 |---|---|---|
 | encja `lead` (primary) | `fct_leads.contact_id` | jeden wiersz = lead |
+| encja `payment` (primary), `lead` (foreign) | `fct_payments.payment_id`, `fct_payments.contact_id` | wpłata dziedziczy z leada flagę testową i kanał (`lead__source__channel`) |
 | encja `source` (primary / foreign) | `dim_source.source_medium` / `fct_leads.source_medium` | złączenie leada z kanałem (foreign → primary, bez mnożenia wierszy) |
-| `metric_time` | `fct_leads.lead_date` (`agg_time_dimension`) | wszystkie metryki liczone po dacie leada — widok kohortowy, nie „przychód w miesiącu” |
+| `metric_time` | `fct_leads.lead_date`, `fct_payments.payment_date` (`agg_time_dimension`) | metryki z `fct_leads` po dacie leada (widok kohortowy), `received_amount` po dacie wpłaty |
 | `leads` | `count(contact_id)` | leady bez testowych (`filter` w metryce) |
 | `won_deals`, `won_amount` | `sum` | wygrane deale i ich wartość netto w PLN |
 | `invoiced_amount_net`, `invoiced_amount_gross` | `sum` | faktury netto i brutto w PLN |
 | `paid_amount` | `sum` | wpłaty w PLN (brutto — porównuj z `invoiced_amount_gross`) |
+| `received_amount` | `sum` na `fct_payments` | wpływy w PLN w dniu wpłaty — te same pieniądze co `paid_amount`, inna oś czasu |
 | `lead_to_won_rate` | ratio `won_deals / leads` | konwersja leada na wygrany deal |
 
 `mf` (dbt-metricflow) wymaga dbt-core < 1.13, więc biegnie przez `uvx` obok dbt 2.0 z `uv` i czyta `target/semantic_manifest.json` — po zmianie YAML najpierw `dbt parse`. Zapytania idą do `dw_dev`.
@@ -83,6 +86,7 @@ mf list dimensions --metrics leads,won_amount                        # wymiary w
 mf list dimension-values --metrics leads --dimension source__channel # wartości wymiaru
 mf query --metrics leads --group-by metric_time__month --order metric_time__month
 mf query --metrics leads,won_amount,lead_to_won_rate --group-by source__channel --order -leads --limit 3
+mf query --metrics received_amount,paid_amount --group-by metric_time__month --order metric_time__month  # wpływy po dniu wpłaty i po dniu leada
 mf query --metrics leads --where "{{ TimeDimension('metric_time', 'day') }} >= '2026-09-01'"
 mf query --metrics leads,lead_to_won_rate --group-by source__channel --explain   # sam SQL, bez skanu danych
 ```
