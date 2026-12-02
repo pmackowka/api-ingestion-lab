@@ -80,8 +80,10 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 ### Ile leadów było w każdym miesiącu?
 
 - **Wzorcowa odpowiedź:** maj 1, cze 5, lip 2, sie 4, wrz 2, paź 2, lis 4
-- **OpenRouter `gpt-oss-120b`:** 
-- **Zgodna:** 
+- **OpenRouter `gpt-oss-120b`:** lista „2026-05: 1” … „2026-11: 4” z dopiskiem „bez testowych”, wszystkie 7 miesięcy
+- **Zgodna:** tak
+
+![Pytanie o leady w każdym miesiącu na kanale #dane i odpowiedź bota w wątku: lista 7 miesięcy od maja do listopada 2026](../docs/img/slack-leady-miesiace.png)
 
 ```bash
 cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics leads --group-by metric_time__month --order metric_time__month
