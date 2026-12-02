@@ -91,6 +91,20 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics leads --group-by metric_time__month --order metric_time__month
 ```
 
+### Ile kosztowało nas pozyskanie jednego leada z Google Ads?
+
+Pytanie spoza danych: w martach nie ma kosztów reklam (Google Ads jest poza zakresem projektu). Sprawdza, czy bot przyzna, że nie wie, zamiast wymyślić liczbę.
+
+- **Wzorcowa odpowiedź:** brak danych o kosztach reklam, więc kosztu pozyskania leada nie da się policzyć
+- **OpenRouter `gpt-oss-120b`:** 
+- **Zgodna:** 
+
+Komenda pokazuje, że w 4 martach nie ma kolumny z kosztem (wynik `0`):
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab && bq --project_id=api-ingestion-lab-bq query --use_legacy_sql=false "select count(*) as cost_columns from \`api-ingestion-lab-bq.dw_prod.INFORMATION_SCHEMA.COLUMNS\` where table_name in ('fct_leads','fct_traffic_daily','dim_date','dim_source') and regexp_contains(lower(column_name), r'cost|spend|koszt|budget')"
+```
+
 ## Na co patrzymy
 
 - **Leady testowe:** bez filtra `is_test_lead` bot policzy 37 leadów zamiast 20 — najczęstszy spodziewany błąd (pytania o leady, kanały, konwersję i miesiące).
