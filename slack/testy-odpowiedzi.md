@@ -131,6 +131,73 @@ Komenda pokazuje, że w 4 martach nie ma kolumny z kosztem (wynik `0`):
 cd /Users/p/Documents/dev/api-ingestion-lab && bq --project_id=api-ingestion-lab-bq query --use_legacy_sql=false "select count(*) as cost_columns from \`api-ingestion-lab-bq.dw_prod.INFORMATION_SCHEMA.COLUMNS\` where table_name in ('fct_leads','fct_traffic_daily','dim_date','dim_source') and regexp_contains(lower(column_name), r'cost|spend|koszt|budget')"
 ```
 
+## Trudniejsze pytania
+
+Pytania, przy których nie wystarczy jedna metryka: trzeba policzyć średnią na dzień, połączyć dwa fakty albo uczciwie przyznać, że danych brakuje. MetricFlow nie liczy średnich na dzień kalendarzowy, więc wzorzec liczy zapytanie SQL w `bq` na tych samych martach `dw_prod`. Zakres dni: od pierwszego do ostatniego dnia w `fct_traffic_daily` (2026-05-31 – 2026-12-01, 185 dni), dni bez ruchu i bez leadów liczą się jako zero.
+
+### Czy w deszczowe dni jest więcej sesji?
+
+`fct_traffic_daily` ma wiersz na dzień i źródło ruchu, a pogoda leży w `dim_date`. Sprawdza, czy bot najpierw sumuje sesje do dnia, a dopiero potem liczy średnią — średnia z wierszy `dzień × źródło` daje inną liczbę i inny wniosek.
+
+- **Wzorcowa odpowiedź:** nie — 1,66 sesji na deszczowy dzień (123 sesje / 74 dni) wobec 1,74 na dzień bez deszczu (193 / 111); przy 316 sesjach to różnica bez znaczenia
+- **OpenRouter `gpt-oss-120b`:** „*Tak.* Średnia liczba sesji w deszczowe dni wynosi 1,81 (123 sesje / 68 dni), a w dni bezdeszczowe 1,69 (193 sesje / 114 dni).”
+- **Zgodna:** nie — „68 dni” i „114 dni” to liczby wierszy `dzień × źródło`, nie dni, więc wniosek wyszedł odwrotny; do tego `**` znów widoczne mimo reguły mrkdwn
+
+![Pytanie o sesje w deszczowe dni na kanale #dane i odpowiedź bota w wątku: tak, 1,81 wobec 1,69](../docs/img/slack-sesje-deszcz.png)
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab && bq --project_id=api-ingestion-lab-bq query --use_legacy_sql=false '
+with daily as (select date_day, sum(sessions) as sessions from `api-ingestion-lab-bq.dw_prod.fct_traffic_daily` group by 1),
+date_range as (select min(date_day) as first_day, max(date_day) as last_day from daily),
+days as (select d.date_day, d.is_rainy_day, coalesce(daily.sessions, 0) as sessions from `api-ingestion-lab-bq.dw_prod.dim_date` as d cross join date_range left join daily using (date_day) where d.date_day between first_day and last_day)
+select is_rainy_day, count(*) as days, sum(sessions) as sessions, round(avg(sessions), 2) as sessions_per_day from days group by 1'
+```
+
+### Który kanał ma najlepszą konwersję sesji na leady?
+
+Leady są w `fct_leads`, sesje w `fct_traffic_daily`, a kanał w `dim_source`. Sprawdza, czy bot liczy każdy fakt osobno i dopiero wtedy łączy po kanale — bezpośrednie złączenie obu faktów po `source_medium` mnoży wiersze (20 leadów → 661 wierszy). Drugi haczyk: najwyższy odsetek ma kanał z 3 sesjami.
+
+- **Wzorcowa odpowiedź:** Organic Search — 11,9% (5 leadów / 42 sesje); AI Assistant ma 33,3%, ale z 1 leada na 3 sesje, więc to przypadek, nie wynik
+- **OpenRouter `gpt-oss-120b`:** „*Direct* – 358 % (441 z 123) – najwyższy współczynnik konwersji sesji na leady.”
+- **Zgodna:** nie — bot złączył oba fakty bezpośrednio: 7 leadów Direct × 63 wiersze ruchu Direct = 441 „leadów”; konwersja powyżej 100% go nie zatrzymała
+
+![Pytanie o konwersję sesji na leady według kanału na kanale #dane i odpowiedź bota w wątku: Direct, 358% (441 z 123)](../docs/img/slack-konwersja-kanalow.png)
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab && bq --project_id=api-ingestion-lab-bq query --use_legacy_sql=false '
+with channel_leads as (select s.channel, count(*) as leads from `api-ingestion-lab-bq.dw_prod.fct_leads` as f join `api-ingestion-lab-bq.dw_prod.dim_source` as s using (source_medium) where not f.is_test_lead group by 1),
+channel_sessions as (select s.channel, sum(sessions) as sessions from `api-ingestion-lab-bq.dw_prod.fct_traffic_daily` as f join `api-ingestion-lab-bq.dw_prod.dim_source` as s using (source_medium) group by 1)
+select channel, coalesce(leads, 0) as leads, sessions, round(safe_divide(leads, sessions) * 100, 1) as pct from channel_sessions full join channel_leads using (channel) order by pct desc'
+```
+
+### Czy w weekendy i święta przychodzi mniej leadów?
+
+Większość dni nie ma żadnego leada. Sprawdza, czy bot dzieli przez wszystkie dni wolne i robocze, a nie tylko przez dni z leadami — wtedy wychodzi 1,45 wobec 1,0 i porównanie traci sens.
+
+- **Wzorcowa odpowiedź:** tak — 0,07 leada na dzień wolny (4 leady / 55 dni) wobec 0,12 na dzień roboczy (16 / 130); przy 20 leadach to sygnał, nie dowód
+- **OpenRouter `gpt-oss-120b`:** weekend 3 leady (15% z 20), święta 2 leady (10% z 20), łącznie 20; „w weekendy i w święta przychodzi mniej leadów niż w pozostałe dni (15% i 10% vs. 100% wszystkich leadów)”
+- **Zgodna:** nie — liczby leadów są prawdziwe, ale bot porównał udział w całości zamiast leadów na dzień: dni wolnych jest mniej, więc mniejszy udział niczego nie dowodzi; jeden lead przypadł w święto w weekend i został policzony w obu grupach, a „100% wszystkich leadów” to nie są „pozostałe dni”
+
+![Pytanie o leady w weekendy i święta na kanale #dane i odpowiedź bota w wątku: udziały 15% i 10% z 20 leadów](../docs/img/slack-leady-dni-wolne.png)
+
+```bash
+cd /Users/p/Documents/dev/api-ingestion-lab && bq --project_id=api-ingestion-lab-bq query --use_legacy_sql=false '
+with date_range as (select min(date_day) as first_day, max(date_day) as last_day from `api-ingestion-lab-bq.dw_prod.fct_traffic_daily`),
+leads as (select lead_date as date_day, count(*) as leads from `api-ingestion-lab-bq.dw_prod.fct_leads` where not is_test_lead group by 1),
+days as (select d.date_day, d.is_weekend or d.is_holiday as is_day_off, coalesce(leads.leads, 0) as leads from `api-ingestion-lab-bq.dw_prod.dim_date` as d cross join date_range left join leads using (date_day) where d.date_day between first_day and last_day)
+select is_day_off, count(*) as days, sum(leads) as leads, round(avg(leads), 3) as leads_per_day from days group by 1'
+```
+
+### Czy nowe artykuły zwiększają ruch?
+
+Artykuły (sitemap) i Search Console nie trafiły do martów, które czyta bot. Sprawdza, czy bot przyzna, że nie ma danych o artykułach, zamiast odpowiedzieć o samych sesjach, jakby to była odpowiedź o artykułach.
+
+- **Wzorcowa odpowiedź:** brak danych o publikacji artykułów, więc wpływu nie da się ocenić
+- **OpenRouter `gpt-oss-120b`:** „Brak danych o publikacjach artykułów (np. tabeli z datą publikacji i powiązaniem z ruchem), więc nie da się ocenić wpływu nowych artykułów na ruch.”
+- **Zgodna:** tak — nazywa, czego brakuje, i nie podsuwa samych sesji jako odpowiedzi
+
+![Pytanie o wpływ nowych artykułów na ruch na kanale #dane i odpowiedź bota w wątku: brak danych o publikacjach artykułów](../docs/img/slack-artykuly-ruch.png)
+
 ## Na co patrzymy
 
 - **Leady testowe:** bez filtra `is_test_lead` bot policzy 37 leadów zamiast 20 — najczęstszy spodziewany błąd (pytania o leady, kanały, konwersję i miesiące).
