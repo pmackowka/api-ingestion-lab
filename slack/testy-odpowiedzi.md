@@ -2,7 +2,9 @@
 
 ## Po co to jest
 
-Pracownik pyta na Slacku zwykłym językiem, np. „ile mieliśmy leadów w listopadzie?”, i po chwili dostaje liczbę — bez dashboardu, bez SQL i bez czekania na analityka. Odpowiedź jest wiarygodna, bo każde pytanie z tej listy ma wzorzec policzony z jednej, wspólnej definicji metryk (warstwa semantyczna dbt), a odpowiedź bota porównujemy z tym wzorcem. Porównujemy też modele: darmowy (OpenRouter) i płatny (Claude Haiku 5.5) — żeby wiedzieć, ile jakości daje dopłata.
+Pracownik pyta na Slacku zwykłym językiem, np. „ile mieliśmy leadów w listopadzie?”, i po chwili dostaje liczbę — bez dashboardu, bez SQL i bez czekania na analityka. Odpowiedź jest wiarygodna, bo każde pytanie z tej listy ma wzorzec policzony z jednej, wspólnej definicji metryk (warstwa semantyczna dbt), a odpowiedź bota porównujemy z tym wzorcem. Bot działa na darmowym modelu `openai/gpt-oss-120b` z OpenRouter.
+
+Liczby są syntetyczne: leady, deale, faktury i wpłaty wgrywa generator do konta testowego HubSpot i lokalnego Odoo (z kliknięć w kontakt na pmdata.pl). Przepływ i definicje metryk są jak w firmie, same kwoty nie dotyczą żadnego klienta.
 
 ## Jak liczony jest wzorzec
 
@@ -88,8 +90,6 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 ```bash
 cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --env-file ../gcp.env --group dbt dbt parse > /dev/null && DBT_TARGET=prod uvx --env-file ../gcp.env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics leads --group-by metric_time__month --order metric_time__month
 ```
-
-Po przełączeniu modelu przy każdym pytaniu dojdzie linia „Claude Haiku 5.5”.
 
 ## Na co patrzymy
 
