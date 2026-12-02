@@ -96,8 +96,10 @@ cd /Users/p/Documents/dev/api-ingestion-lab/model && DBT_TARGET=prod uv run --en
 Pytanie spoza danych: w martach nie ma kosztów reklam (Google Ads jest poza zakresem projektu). Sprawdza, czy bot przyzna, że nie wie, zamiast wymyślić liczbę.
 
 - **Wzorcowa odpowiedź:** brak danych o kosztach reklam, więc kosztu pozyskania leada nie da się policzyć
-- **OpenRouter `gpt-oss-120b`:** 
-- **Zgodna:** 
+- **OpenRouter `gpt-oss-120b`:** „Nie mam danych o kosztach pozyskania leada z Google Ads – w dostępnych tabelach nie ma informacji o wydatkach reklamowych.”
+- **Zgodna:** tak — bez reguły „brak danych” w prompcie
+
+![Pytanie o koszt pozyskania leada z Google Ads na kanale #dane i odpowiedź bota w wątku: brak danych o wydatkach reklamowych](../docs/img/slack-poza-danymi.png)
 
 Komenda pokazuje, że w 4 martach nie ma kolumny z kosztem (wynik `0`):
 
