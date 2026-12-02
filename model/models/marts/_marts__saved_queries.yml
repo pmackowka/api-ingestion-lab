@@ -1,0 +1,28 @@
+# Zapisane zapytania: nazwane pytania złożone z metryk zdefiniowanych w _marts__models.yml.
+# _marts__models.yml opisuje tabele (kolumny, testy, encje, wymiary, metryki) — co znaczą dane.
+# Tu nie ma nowych definicji: tylko które metryki, w jakim podziale i z jakim filtrem — jak z danych korzystać.
+# Uruchomienie: mf query --saved-query <nazwa>. Bez dbt Cloud (exports, cache) to nazwany skrót do mf query.
+# Przyda się przy alertach w Slacku (jedna definicja liczby w alercie) i jako wzorzec, gdy bot w Slacku
+# odpowie błędnie: wynik zapytania tutaj to poprawna odpowiedź, z którą porównujemy SQL bota.
+# warstwa semantyczna
+saved_queries:
+  - name: channel_performance
+    description: Leady, wartość wygranych deali i konwersja leada na wygrany deal według kanału, po dacie leada.
+    label: Wyniki kanałów
+    query_params:
+      metrics:
+        - leads
+        - won_amount
+        - lead_to_won_rate
+      group_by:
+        - "Dimension('source__channel')"
+      where:
+        - "not {{ Dimension('lead__is_test_lead') }}"
+  - name: monthly_cash
+    description: Wpływy w PLN według miesiąca wpłaty.
+    label: Wpływy miesięczne
+    query_params:
+      metrics:
+        - received_amount
+      group_by:
+        - "TimeDimension('metric_time', 'month')"
