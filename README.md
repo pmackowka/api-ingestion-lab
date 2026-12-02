@@ -12,10 +12,11 @@ Na końcu łańcucha jest bot w Slacku: pytanie zwykłym językiem, odpowiedź z
 
 Ta sama odpowiedź w pierwszej wersji brzmiała „Direct – 358%”: model złączył dwie tabele faktów o różnym ziarnie i pomnożył leady. Trzy poprawki promptu (ziarno tabel, kontekst liczb, próg próby) dały 11 z 11 poprawnych odpowiedzi na pytania testowe ze wzorcem z warstwy semantycznej — przebieg w [`slack/testy-odpowiedzi.md`](slack/testy-odpowiedzi.md).
 
-Model dbt w [`model/`](model/README.md) daje dwa fakty na wspólnych wymiarach `dim_date` i `dim_source`:
+Model dbt w [`model/`](model/README.md) daje trzy fakty na wspólnych wymiarach `dim_date` i `dim_source`:
 
 - `fct_leads` — jeden wiersz = kontakt (lead) z HubSpota z sumą deali, faktur z Odoo i wpłat w PLN.
 - `fct_traffic_daily` — jeden wiersz = dzień × `source / medium`: sesje i kliknięcia w kontakt z GA4.
+- `fct_payments` — jeden wiersz = wpłata z Odoo w PLN, w dniu wpłaty, z leadem i jego źródłem; te same pieniądze co `paid_amount` w `fct_leads`, tylko po dacie wpłaty zamiast daty leada.
 
 Przykładowy wiersz `fct_leads` (dane syntetyczne z konta testowego HubSpot i lokalnego Odoo, wybrane kolumny):
 
