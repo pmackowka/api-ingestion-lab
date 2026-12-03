@@ -10,13 +10,14 @@ Na końcu łańcucha jest bot w Slacku: pytanie zwykłym językiem, odpowiedź z
 
 ![Pytanie na Slacku „Który kanał ma najlepszą konwersję sesji na leady?” i odpowiedź bota: Organic Search 11,9% (5 z 42), AI Assistant 33% z 3 sesji wymieniony osobno jako zbyt mała próba](docs/img/slack-konwersja-kanalow-mala-proba.png)
 
-Ta sama odpowiedź w pierwszej wersji brzmiała „Direct – 358%”: model złączył dwie tabele faktów o różnym ziarnie i pomnożył leady. Trzy poprawki promptu (ziarno tabel, kontekst liczb, próg próby) dały 11 z 11 poprawnych odpowiedzi na pytania testowe ze wzorcem z warstwy semantycznej — przebieg w [`slack/testy-odpowiedzi.md`](slack/testy-odpowiedzi.md).
+Ta sama odpowiedź w pierwszej wersji brzmiała „Direct – 358%”: model złączył dwie tabele faktów o różnym ziarnie i pomnożył leady. Trzy poprawki promptu (ziarno tabel, kontekst liczb, próg próby) dały 11 z 11 poprawnych odpowiedzi na pytania testowe ze wzorcem z warstwy semantycznej. Reguły w prompcie nie dają gwarancji, więc pytania o kanały i dni bot liczy teraz z martu `fct_source_daily`, w którym ziarna pilnują testy dbt — przebieg w [`slack/testy-odpowiedzi.md`](slack/testy-odpowiedzi.md).
 
-Model dbt w [`model/`](model/README.md) daje trzy fakty na wspólnych wymiarach `dim_date` i `dim_source`:
+Model dbt w [`model/`](model/README.md) daje cztery fakty na wspólnych wymiarach `dim_date` i `dim_source`:
 
 - `fct_leads` — jeden wiersz = kontakt (lead) z HubSpota z sumą deali, faktur z Odoo i wpłat w PLN.
 - `fct_traffic_daily` — jeden wiersz = dzień × `source / medium`: sesje i kliknięcia w kontakt z GA4.
 - `fct_payments` — jeden wiersz = wpłata z Odoo w PLN, w dniu wpłaty, z leadem i jego źródłem; te same pieniądze co `paid_amount` w `fct_leads`, tylko po dacie wpłaty zamiast daty leada.
+- `fct_source_daily` — jeden wiersz = dzień × `source / medium` dla każdego dnia i źródła, także z zerami: sesje, leady, wygrane i wpływy zsumowane przed złączeniem. Z niej bot w Slacku liczy pytania o kanały i dni.
 
 Przykładowy wiersz `fct_leads` (dane syntetyczne z konta testowego HubSpot i lokalnego Odoo, wybrane kolumny):
 
