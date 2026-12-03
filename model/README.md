@@ -56,6 +56,7 @@ uv run --env-file ../gcp.env --group dbt dbt show --select fct_leads           #
 | `fct_traffic_daily` | mart (tabela) | dzień × `source / medium` | sesje i kliknięcia w kontakt z GA4 |
 | `fct_leads` | mart (tabela) | kontakt (lead) | lead z sumą deali, wygranych, faktur i wpłat |
 | `fct_payments` | mart (tabela) | wpłata | wpłata w PLN po dniu wpłaty, z leadem i źródłem |
+| `fct_source_daily` | mart (tabela) | dzień × `source / medium`, każdy dzień zakresu × każde źródło (zera) | sesje, leady, wygrane i wpływy zsumowane przed złączeniem, bez leadów testowych — tabela dla bota w Slacku i alertów |
 
 ## Warstwa semantyczna
 
@@ -107,6 +108,7 @@ Nowy model z semantyką wchodzi w dwóch commitach: najpierw model SQL, potem ur
 - **Wpłaty w walucie obcej po kursie faktury**, nie z dnia wpłaty — suma wpłat zgadza się z brutto; różnic kursowych model nie liczy.
 - **Odoo nie jest źródłem kwot w PLN:** baza nie ma kursów EUR, więc `amount_untaxed_signed` w Odoo równa się kwocie w EUR.
 - **Search Console łączy się z sitemapą po adresie kanonicznym** (`canonical_page`): `https` bez `www`, stare `/blog/` → `/artykuly/`, końcowy `/` — tak jak przekierowania 301 strony. Ziarno zostaje dzień × `page` z Search Console, więc pozycji nie trzeba uśredniać między wariantami adresu.
+- **`fct_source_daily` ma wiersz także w dniach bez zdarzeń.** Siatka `dim_date` × `dim_source` z zerami sprawia, że `count(distinct date_day)` to liczba dni kalendarza; wersja z wierszami tylko w dniach z ruchem dała botowi w Slacku 42 deszczowe dni zamiast 74 i odwrotny wniosek ([`testy-odpowiedzi.md`](../slack/testy-odpowiedzi.md)). Metryk semantycznych tabela nie ma — te same liczby definiują `fct_leads` i `fct_payments`.
 - **Leady testowe zostają w `fct_leads` z flagą `is_test_lead`** (źródło Tag Assistant). Bramką jest generator deali (`hubspot/generate.py`), hurtownia tylko oznacza; `dim_source` i ruch z GA4 pomijają wejścia testowe.
 
 ## Testy
