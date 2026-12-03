@@ -70,8 +70,6 @@ Job `alert` w [`pipeline.yml`](../.github/workflows/pipeline.yml) biegnie po `in
 | któryś `failure` albo `skipped` | alarm z nazwami jobów i linkiem do przebiegu — liczby w martach mogą być nieaktualne |
 | wczorajszego dnia nie ma w marcie | alarm o braku danych |
 
-![Raport dnia na Slacku: sesje 1, leady 0, wygrane 0, wpływy 0](../docs/img/slack-raport-dnia.png)
-
 - **GitHub Actions, nie n8n:** n8n stoi na Macu, więc nocny alert przyszedłby tylko przy włączonym komputerze; `pipeline.yml` biegnie w chmurze i zna wynik każdego joba (`needs.<job>.result`).
 - **Awaria z wyników jobów, nie z dat w danych:** przy kilku sesjach dziennie dzień bez ruchu wygląda w danych jak dzień bez ingestu.
 - **Bez progów odchyleń:** przy 0–7 sesjach i pojedynczych leadach alarm „spadek o X%” odpalałby się bez powodu; raport podaje liczby, ocenę zostawia człowiekowi.

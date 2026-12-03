@@ -2,15 +2,21 @@
 
 [![License: MIT](https://img.shields.io/github/license/pmackowka/api-ingestion-lab)](LICENSE)
 
-Pipeline'y w Pythonie pobierają dane z ośmiu API do BigQuery, każde źródło we własnym folderze: kursy NBP, pogoda z Open-Meteo, święta z Nager.Date, GA4, Search Console, sitemapa, CRM HubSpot i ERP Odoo. Model dbt z warstwą semantyczną MetricFlow łączy je w łańcuch lead-to-cash, GitHub Actions i Airflow uruchamiają całość, a użytkownik pyta o dane zwykłym językiem w Slacku, przez agenta AI w n8n. Łańcuch: ruch i wyszukiwanie (GA4, Search Console z artykułami z sitemapy) → lead w CRM → faktura w ERP → przychód w PLN, z kontekstem dnia (kurs NBP, pogoda, święta).
+Pytaj agenta AI w n8n na Slacku o dane z GA4, Search Console, CRM HubSpot i ERP Odoo; dostawaj codzienny raport na Slacku i alarm, gdy pipeline się wysypie. Pipeline'y w Pythonie ładują 8 API (także NBP, Open-Meteo, Nager.Date, sitemapa) do BigQuery, dbt z MetricFlow buduje model lead-to-cash, a całość uruchamia GitHub Actions albo Airflow, do wyboru.
 
-## Wynik
+Łańcuch: ruch i wyszukiwanie (GA4, Search Console z artykułami z sitemapy) → lead w CRM → faktura w ERP → przychód w PLN, z kontekstem dnia (kurs NBP, pogoda, święta).
 
-Na końcu łańcucha jest bot w Slacku: pytanie zwykłym językiem, odpowiedź z liczbami z martów `dw_prod` w ciągu 1–2 minut ([`slack/`](slack/README.md)).
+## Przykłady w Slacku
+
+Pytanie zwykłym językiem na kanale, odpowiedź z liczbami w wątku po 1–2 minutach ([`slack/`](slack/README.md)).
 
 ![Pytanie na Slacku „Który kanał ma najlepszą konwersję sesji na leady?” i odpowiedź bota: Organic Search 11,9% (5 z 42), AI Assistant 33% z 3 sesji wymieniony osobno jako zbyt mała próba](docs/img/slack-konwersja-kanalow-mala-proba.png)
 
-Ta sama odpowiedź w pierwszej wersji brzmiała „Direct – 358%”: model złączył dwie tabele faktów o różnym ziarnie i pomnożył leady. Trzy poprawki promptu (ziarno tabel, kontekst liczb, próg próby) dały 11 z 11 poprawnych odpowiedzi na pytania testowe ze wzorcem z warstwy semantycznej. Reguły w prompcie nie dają gwarancji, więc pytania o kanały i dni bot liczy teraz z martu `fct_source_daily`, w którym ziarna pilnują testy dbt — przebieg w [`slack/testy-odpowiedzi.md`](slack/testy-odpowiedzi.md).
+<img src="docs/img/slack-sesje-deszcz-mart.png" alt="Pytanie „Czy w deszczowe dni jest więcej sesji?” i odpowiedź bota: w deszczowe dni 1,66 sesji (123 / 74 dni), w pozostałe 1,73 (194 / 112 dni)" width="49%"> <img src="docs/img/slack-leady-dni-wolne-po-poprawce.png" alt="Pytanie „Czy w weekendy i święta przychodzi mniej leadów?” i odpowiedź bota: weekendy i święta 0,08 leada na dzień, dni robocze 0,13" width="49%">
+
+Weryfikacja odpowiedzi bota ze wzorcami: [`slack/testy-odpowiedzi.md`](slack/testy-odpowiedzi.md).
+
+## Model danych
 
 Model dbt w [`model/`](model/README.md) daje cztery fakty na wspólnych wymiarach `dim_date` i `dim_source`:
 
@@ -54,7 +60,7 @@ Każdy folder ma własny README z konfiguracją krok po kroku.
 | 8<br>*działa* | [Nager.Date](https://nagerholidays.com/Api) — święta państwowe w Polsce<br>[`holidays/`](holidays/README.md) | prawdziwe<br>(API otwarte, użytek niekomercyjny) | • GET po roku, bez klucza; Cloudflare odrzuca domyślny User-Agent Pythona (403)<br>• zakres rozszerzany do pełnych lat → podmiana zakresu jak w innych źródłach<br>• zmiana wersji API: v3 (`date.nager.at`) i v4 (`nagerholidays.com`) z innymi nazwami pól<br>• `is_holiday` w `dim_date`, dni robocze NBP |
 | 9<br>*działa* | [Sitemap pmdata.pl](https://pmdata.pl/sitemap-index.xml) — artykuły i daty zmian<br>[`sitemap/`](sitemap/README.md) | prawdziwe<br>(własna usługa) | • XML zamiast JSON: indeks sitemap → sitemapy, przestrzenie nazw<br>• `lastmod` ≠ data publikacji: to `dateModified` (bez niej `datePublished`) → daty z JSON-LD strony<br>• pełna migawka: adresy znikają ze strony<br>• artykuł do `search_pages_daily` po adresie kanonicznym (http, `www`, końcowy `/`, przekierowania 301) |
 | 10<br>*działa* | [Apache Airflow](https://airflow.apache.org/docs/apache-airflow/stable/howto/docker-compose/index.html) 3.4 — orkiestracja lokalnie w Dockerze<br>[`airflow/`](airflow/README.md) | etapy 1–9<br>(lokalnie, obok `pipeline.yml`) | • DAG `pipeline` = `pipeline.yml`: 7 ingestów → generator HubSpot i `dbt build` → `dbt source freshness`<br>• operator, zadanie, zależności `>>`, `trigger_rule` (`ALL_DONE`, `ONE_FAILED`)<br>• montowanie repo i ADC, Variable szyfrowana kluczem Fernet<br>• stan przebiegu z zadań końcowych → zadanie `watcher` |
-| 11<br>*działa* | [n8n](https://docs.n8n.io/) + Slack — pytania o dane w języku naturalnym<br>[`slack/`](slack/README.md) | marty `dw_prod`<br>(n8n lokalnie w Dockerze, darmowy model z OpenRouter) | • AI Agent pisze SQL na 4 martach, opisy kolumn z `persist_docs` dbt w prompcie<br>• odczyt tylko `dw_prod`: osobne konto usługi i lista dostępu datasetu zamiast reguł w prompcie<br>• polling Slacka co minutę zamiast webhooka (n8n bez publicznego adresu), znacznik ostatniej wiadomości w static data<br>• testy odpowiedzi ze wzorcem z MetricFlow i SQL: ziarno tabel jako główne źródło błędów modelu |
+| 11<br>*działa* | [n8n](https://docs.n8n.io/) + Slack — pytania o dane w języku naturalnym<br>[`slack/`](slack/README.md) | marty `dw_prod`<br>(n8n lokalnie w Dockerze, darmowy model z OpenRouter) | • AI Agent pisze SQL na 5 martach, opisy kolumn z `persist_docs` dbt w prompcie<br>• odczyt tylko `dw_prod`: osobne konto usługi i lista dostępu datasetu zamiast reguł w prompcie<br>• polling Slacka co minutę zamiast webhooka (n8n bez publicznego adresu), znacznik ostatniej wiadomości w static data<br>• testy odpowiedzi ze wzorcem z MetricFlow i SQL: ziarno tabel jako główne źródło błędów modelu<br>• raport dnia i alarm o nieudanym pipeline: job `alert` w `pipeline.yml`, Incoming Webhook |
 
 **Dane i dostęp:**
 
