@@ -1,6 +1,6 @@
 # slack — pytania o dane w Slacku (n8n lokalnie)
 
-Pytanie w języku naturalnym na kanale Slack → workflow n8n (instancja z repo `n8n-runtime`, Docker na Macu) → AI Agent pisze SQL na martach `dw_prod` → odpowiedź z liczbami w wątku. Później alerty z tych samych martów. Jak biegnie jedno pytanie: [`uml-diagram.md`](../uml-diagram.md#diagram-sekwencji-uml-pytania-o-dane-w-slacku-n8n-lokalnie-polling).
+Pytanie w języku naturalnym na kanale Slack → workflow n8n (instancja z repo `n8n-runtime`, Docker na Macu) → AI Agent pisze SQL na martach `dw_prod` → odpowiedź z liczbami w wątku. Osobno, bez n8n: raport dnia i alarm o nieudanym pipeline z `pipeline.yml` (sekcja „Alerty”). Jak biegnie jedno pytanie: [`uml-diagram.md`](../uml-diagram.md#diagram-sekwencji-uml-pytania-o-dane-w-slacku-n8n-lokalnie-polling).
 
 ![Workflow n8n: Co minutę → Ustal oldest → Pobierz nowe wiadomości (Slack) → Filtruj nowe pytania → Opisy martów (BigQuery) → Agent danych z modelem OpenRouter i narzędziem Zapytanie do dw_prod → Odpowiedz w wątku (Slack)](../docs/img/n8n-slack-workflow.png)
 
@@ -19,7 +19,7 @@ Pytanie w języku naturalnym na kanale Slack → workflow n8n (instancja z repo 
 
 - Bot czyta tylko wiadomości wysłane na kanał `#dane`. Pytanie zadane w wątku zostaje bez odpowiedzi, bo Slack → Channel → History nie zwraca odpowiedzi w wątkach.
 - Odpowiedź przychodzi po 1–2 minutach: n8n sprawdza kanał co minutę, a agent potrzebuje kilkudziesięciu sekund na zapytania do BigQuery.
-- Bot widzi tylko 4 marty `dw_prod` (`fct_leads`, `fct_traffic_daily`, `dim_date`, `dim_source`). Artykułów, Search Console i kosztów reklam nie ma, więc na takie pytania odpowiada „brak danych”.
+- Bot widzi tylko 5 martów `dw_prod` (`fct_source_daily`, `fct_leads`, `fct_traffic_daily`, `dim_date`, `dim_source`); pytania o kanał i dzień liczy z `fct_source_daily`. Artykułów, Search Console i kosztów reklam nie ma, więc na takie pytania odpowiada „brak danych”.
 
 ## Konfiguracja
 
@@ -59,6 +59,30 @@ Workflow zostaje w n8n wyłączony, z podpiętymi credentialami. Przed pokazem:
 Bez publikacji (**Execute workflow** w edytorze) kolejność jest odwrotna: najpierw pytanie na `#dane`, potem kliknięcie — wykonanie testowe biegnie raz i bierze pytania, które już są na kanale. Static data nie zapisuje się w wykonaniach testowych ([dokumentacja n8n](https://github.com/n8n-io/n8n-docs/blob/main/docs/build/code-in-n8n/cookbook/built-in-methods-and-variables-examples/getworkflowstaticdata.md)), więc każde kliknięcie zaczyna od znacznika z ostatniego opublikowanego przebiegu (bez znacznika: od 5 minut wstecz) i odpowiada ponownie na wszystkie pytania od tego momentu. Do pojedynczych testów to wystarcza; do pokazu — publikacja.
 
 Darmowy model w OpenRouter może zniknąć z oferty — wtedy w nodzie „OpenRouter Chat Model” wybierz inny darmowy model i powtórz kilka pytań testowych.
+
+## Alerty
+
+Job `alert` w [`pipeline.yml`](../.github/workflows/pipeline.yml) biegnie po `ingest`, `generate-leads` i `dbt`, także gdy któryś padł, i uruchamia [`alert.py`](alert.py):
+
+| Wynik jobów | Wiadomość na `#dane` |
+|---|---|
+| wszystkie `success` | raport za wczoraj z `fct_source_daily`: sesje, leady, wygrane deale (netto), wpływy (brutto) |
+| któryś `failure` albo `skipped` | alarm z nazwami jobów i linkiem do przebiegu — liczby w martach mogą być nieaktualne |
+| wczorajszego dnia nie ma w marcie | alarm o braku danych |
+
+![Raport dnia na Slacku: sesje 1, leady 0, wygrane 0, wpływy 0](../docs/img/slack-raport-dnia.png)
+
+- **GitHub Actions, nie n8n:** n8n stoi na Macu, więc nocny alert przyszedłby tylko przy włączonym komputerze; `pipeline.yml` biegnie w chmurze i zna wynik każdego joba (`needs.<job>.result`).
+- **Awaria z wyników jobów, nie z dat w danych:** przy kilku sesjach dziennie dzień bez ruchu wygląda w danych jak dzień bez ingestu.
+- **Bez progów odchyleń:** przy 0–7 sesjach i pojedynczych leadach alarm „spadek o X%” odpalałby się bez powodu; raport podaje liczby, ocenę zostawia człowiekowi.
+- **Incoming Webhook zamiast tokenu bota:** sekret `SLACK_WEBHOOK_URL` w GitHub pozwala tylko pisać na jeden kanał. Bot n8n pomija te wiadomości (`bot_id` w „Filtruj nowe pytania”).
+- **Konfiguracja:** w aplikacji „Dane pmdata” → Incoming Webhooks → Add New Webhook to Workspace → `#dane`; adres jako sekret repo `SLACK_WEBHOOK_URL` ([dokumentacja Slacka](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/)).
+
+```bash
+uv run --env-file gcp.env python -m slack.alert --project api-ingestion-lab-bq --dry-run                 # raport za wczoraj bez wysyłki
+uv run --env-file gcp.env python -m slack.alert --project api-ingestion-lab-bq --day 2026-10-15 --dry-run  # dzień z wpłatą
+uv run python -m slack.alert --project x --failed-jobs ingest,dbt --run-url https://example.invalid --dry-run  # treść alarmu
+```
 
 ## Testy
 
