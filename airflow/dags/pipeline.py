@@ -2,7 +2,7 @@
 
 import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
-from airflow.sdk import DAG, CronTriggerTimetable, TriggerRule
+from airflow.sdk import DAG, CronTriggerTimetable, TriggerRule, task
 
 REPO = "/opt/api-ingestion-lab"
 PROJECT = "api-ingestion-lab-bq"
@@ -105,3 +105,17 @@ with DAG(
         trigger_rule=TriggerRule.ONE_FAILED,
     )
     [uv_sync, *ingest, generate_leads, dbt_build, dbt_source_freshness] >> watcher
+
+    @task.bash(
+        trigger_rule=TriggerRule.ALL_DONE,
+        cwd=REPO,
+        env={"SLACK_WEBHOOK_URL": "{{ var.value.SLACK_WEBHOOK_URL }}"},
+        append_env=True,
+    )
+    def alert(ti, dag_run):
+        """Raport dnia albo alarm z nazwami zadań, które nie skończyły się sukcesem."""
+        states = ti.get_task_states(dag_id=ti.dag_id, run_ids=[dag_run.run_id])[dag_run.run_id]
+        failed = ",".join(sorted(t for t in ti.task.upstream_task_ids if states.get(t) != "success"))
+        return f'uv run --frozen python -m slack.alert --project {PROJECT} --failed-jobs "{failed}" --run-url "{ti.log_url}"'
+
+    [uv_sync, *ingest, generate_leads, dbt_build, dbt_source_freshness] >> alert()
