@@ -31,7 +31,7 @@ def failure_message(failed_jobs: list[str], run_url: str) -> str:
     jobs = ", ".join(failed_jobs)
     return (
         f":warning: *Nocny pipeline nie przeszedł* (joby: {jobs}). "
-        f"Liczby w martach mogą być nieaktualne. <{run_url}|Przebieg w GitHub Actions>"
+        f"Liczby w martach mogą być nieaktualne. <{run_url}|Szczegóły przebiegu>"
     )
 
 
