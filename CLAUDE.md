@@ -51,6 +51,20 @@ Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2
 - `down -v --rmi all` — usuwa też bazy: przy powrocie Variables `HUBSPOT_ACCESS_TOKEN` i `SLACK_WEBHOOK_URL` w Airflow i klucz API Odoo trzeba utworzyć od nowa (dane w BigQuery zostają).
 - Nigdy `docker system prune` ani komend na wszystkie kontenery — obok działa n8n (`n8n-runtime`).
 
+Powrót do projektu po przerwie (np. po miesiącu) — lokalne środowiska, wszystkie tylko na `127.0.0.1`:
+1. Docker Desktop włączony. Dane w BigQuery: sandbox kasuje tabele po 60 dniach, a GitHub wyłącza cron po 60 dniach bez aktywności w repo — wtedy `gh workflow run pipeline.yml` i sprawdzenie przebiegu (`gh run list --workflow pipeline.yml`).
+2. n8n: `cd /Users/p/Documents/dev/n8n-runtime && docker compose up -d` → http://localhost:5678; workflow 030 (bot Slack) włącza **Publish**, wyłącza **Unpublish** — pełny przebieg pokazu w `slack/README.md` („Pokaz na żywo”).
+3. Airflow: `cd /Users/p/Documents/dev/api-ingestion-lab/airflow && docker compose -p airflow up -d` → http://localhost:8080 (konto `airflow` / `airflow`); DAG `pipeline` zapauzowany — przebieg przyciskiem **Trigger** (ok. 2 min, na końcu raport na `#dane`). Odpauzowanie dubluje nocny raport z `pipeline.yml`.
+4. Odoo (tylko do ingestu faktur): `cd /Users/p/Documents/dev/api-ingestion-lab && docker compose -f odoo/docker-compose.yml up -d` → http://localhost:8069 (`odoo/README.md`).
+5. Po pracy: `docker compose -p <projekt> stop` (n8n: `docker compose stop` w `n8n-runtime`) — dane i obrazy zostają.
+
+Odtworzenie danych po długiej przerwie (np. pół roku, `pipeline.yml` nie działał, tabele w sandboxie wygasły) — po kolei, z korzenia repo:
+1. Poświadczenia: `bq ls api-ingestion-lab-bq:dw_prod` działa? Jeśli nie — ADC od nowa wg `docs/konfiguracja.md` (`gcloud auth application-default login --impersonate-service-account`, osobny `CLOUDSDK_CONFIG`). WIF dla GitHub Actions nie wygasa.
+2. Źródła z oknem dat, backfill `--start 2025-01-01` (`uv run --env-file gcp.env python -m <system>.ingest --project api-ingestion-lab-bq --start 2025-01-01`): `nbp`, `weather`, `holidays`, `ga4` (+ `--property 539646739`), `search_console` (+ `--site sc-domain:pmdata.pl`; Search Console trzyma tylko 16 miesięcy, starsze dni przepadają). Migawka bez `--start`: `sitemap`.
+3. HubSpot: konto testowe wygasa po 90 dniach bez wywołań API. Żyje → `hubspot.ingest`; wygasło → nowe konto, token i sekret wg `hubspot/README.md` (kroki 4–7; token wpisuje Piotr), potem `hubspot.generate --start 2025-01-01` i `hubspot.ingest` (generator czyta `raw_ga4`, więc po kroku 2).
+4. Odoo: `docker compose -f odoo/docker-compose.yml up -d`, potem `odoo.ingest`; bez wolumenu (po `down -v`) — inicjalizacja, klucz API i `odoo.generate --start 2025-01-01` wg `odoo/README.md`.
+5. Marty: `gh workflow enable pipeline.yml` (GitHub wyłącza cron po 60 dniach bez aktywności w repo), `gh workflow run pipeline.yml`, potem `gh run list --workflow pipeline.yml`; na końcu raport na `#dane`. Lokalnie `dw_dev`: `cd model && uv run --env-file ../gcp.env --group dbt dbt build`.
+
 ## Struktura
 
 - `README.md` — indeks połączeń, warstwy danych (bronze/silver/gold → datasety i foldery dbt), wspólny przepływ zapisu (strategie ładowania).
