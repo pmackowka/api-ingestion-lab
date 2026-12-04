@@ -1,10 +1,10 @@
 # airflow — orkiestracja w Airflow lokalnie (Docker na Macu)
 
-DAG `pipeline` robi to samo co [`pipeline.yml`](../.github/workflows/pipeline.yml) w GitHub Actions: 7 ingestów → generator HubSpot i `dbt build` → `dbt source freshness`. Wariant do nauki orkiestracji bez płatnego Cloud Composer; dlaczego oficjalny `docker-compose.yaml`, a nie Astro CLI czy `airflow standalone` — [`docs/orkiestracja.md`](../docs/orkiestracja.md#airflow-lokalnie--jak-uruchomić). Gdzie co leży i jak biegnie jedno zadanie: [`uml-diagram.md`](../uml-diagram.md#diagram-wdrożenia-i-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
+DAG `pipeline` robi to samo co [`pipeline.yml`](../.github/workflows/pipeline.yml) w GitHub Actions: 7 ingestów → generator HubSpot i `dbt build` → `dbt source freshness` → raport dnia albo alarm na Slacku ([`slack/alert.py`](../slack/alert.py)). Wariant do nauki orkiestracji bez płatnego Cloud Composer; dlaczego oficjalny `docker-compose.yaml`, a nie Astro CLI czy `airflow standalone` — [`docs/orkiestracja.md`](../docs/orkiestracja.md#airflow-lokalnie--jak-uruchomić). Gdzie co leży i jak biegnie jedno zadanie: [`uml-diagram.md`](../uml-diagram.md#diagram-wdrożenia-i-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
 
-![DAG pipeline w widoku Graph: uv_sync → 7 ingestów → dbt_build i generate_leads → dbt_source_freshness, watcher za wszystkimi zadaniami](../docs/img/airflow-pipeline-graph.png)
+![DAG pipeline w widoku Graph: uv_sync → 7 ingestów → dbt_build i generate_leads → dbt_source_freshness, alert i watcher za wszystkimi zadaniami](../docs/img/airflow-pipeline-graph.png)
 
-Widok Graph w interfejsie Airflow (przebieg zielony, `watcher` pominięty). Niebieskie linie to zależności zaznaczonego zadania `sitemap`.
+Widok Graph w interfejsie Airflow: `alert` i `watcher` zależą od wszystkich zadań, bo reguły wyzwalania patrzą tylko na bezpośrednich poprzedników.
 
 ## Struktura
 
@@ -34,7 +34,7 @@ docker compose -p airflow exec airflow-worker airflow dags test pipeline        
 docker compose -p airflow down                 # zatrzymanie; -v usuwa też bazę metadanych
 ```
 
-Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głównego `.env`). `-p airflow` zawsze — osobny projekt compose, odizolowany od n8n i Odoo.
+Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głównego `.env`). Webhook Slacka: Variable `SLACK_WEBHOOK_URL` (adres z aplikacji „Dane pmdata” → Incoming Webhooks, ten sam co sekret w GitHub). `-p airflow` zawsze — osobny projekt compose, odizolowany od n8n i Odoo.
 
 ## DAG `pipeline` a `pipeline.yml`
 
@@ -50,12 +50,15 @@ Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głó
 | `needs: ingest` | `ingest >> dbt_build`, `ingest >> generate_leads` |
 | `if: ${{ !cancelled() }}` | `trigger_rule=TriggerRule.ALL_DONE` |
 | przebieg czerwony, gdy padnie dowolny job | zadanie `watcher` z `TriggerRule.ONE_FAILED` |
+| job `alert`: nieudane joby z `toJSON(needs)` + `jq` | zadanie `alert` (`@task.bash`): nieudane zadania z `ti.get_task_states` |
+| `secrets.SLACK_WEBHOOK_URL` | Variable `SLACK_WEBHOOK_URL` |
 
 ## Decyzje
 
 - **`UV_PROJECT_ENVIRONMENT=/home/airflow/venv`:** bez niej `uv sync` w kontenerze nadpisałby `.venv` z Maca (Python dla macOS) zamontowany razem z repo. Obraz `apache/airflow:3.4.0` ma już `uv`, więc własny `Dockerfile` nie jest potrzebny.
 - **`--target-path /tmp/dbt/target`:** `model/` jest zamontowany z Maca — bez tego build z `--target prod` nadpisałby lokalny `target/` z dev i `mf` zacząłby czytać `dw_prod`.
-- **`watcher`:** Airflow ustala stan przebiegu po zadaniach końcowych. `generate_leads` i `dbt_source_freshness` mają `ALL_DONE`, więc bez strażnika przebieg z padniętym ingestem był `success` (sprawdzone 2026-12-01).
+- **`watcher`:** Airflow ustala stan przebiegu po zadaniach końcowych. `generate_leads`, `dbt_source_freshness` i `alert` mają `ALL_DONE`, więc bez strażnika przebieg z padniętym ingestem był `success` (sprawdzone 2026-12-01).
+- **`ti.get_task_states` w zadaniu `alert`:** Airflow 3 nie pozwala kodowi zadania czytać bazy metadanych; stany zadań przebiegu daje Task Execution API (`{run_id: {task_id: stan}}`, sprawdzone w obrazie 3.4.0 2026-12-04). Lista zadań to `upstream_task_ids`, więc nowe zadanie podpięte pod `alert` samo trafia do alarmu.
 - **Bez Celery-specyficznych zmian:** compose zostaje przy CeleryExecutor (redis + worker) jak w oficjalnym pliku; dokumentacja Airflow zastrzega, że zmiany w nim wymagają wiedzy o Dockerze.
 
 ## Ograniczenia
@@ -63,4 +66,4 @@ Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głó
 - Venv zadań żyje w kontenerze — po `docker compose up` z odtworzeniem kontenera pierwsze zadanie instaluje zależności od nowa.
 - Repo z głównym `.env` (tokeny HubSpot i Odoo) jest widoczne w kontenerze jako plik; do zmiennych środowiskowych trafia tylko Variable z tokenem HubSpot.
 - `dbt_source_freshness` uruchamia się także wtedy, gdy `dbt_build` nie ruszył (`upstream_failed`); w GitHub Actions cały job `dbt` byłby wtedy pominięty.
-- Tylko lokalnie: harmonogram działa, gdy Mac i Docker są włączone, a DAG odpauzowany. Nocny przebieg produkcyjny nadal robi `pipeline.yml`.
+- Tylko lokalnie: harmonogram działa, gdy Mac i Docker są włączone, a DAG odpauzowany. Nocny przebieg produkcyjny nadal robi `pipeline.yml` — przy odpauzowanym DAG-u na `#dane` przychodzą dwa raporty, a link w alarmie z Airflow (`localhost:8080`) otwiera się tylko na Macu.
