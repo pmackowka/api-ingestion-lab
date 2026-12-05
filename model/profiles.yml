@@ -13,3 +13,9 @@ api_ingestion_lab:
       project: api-ingestion-lab-bq
       dataset: dw_prod
       location: EU
+    ci:
+      type: bigquery
+      method: oauth
+      project: api-ingestion-lab-bq
+      dataset: dw_ci
+      location: EU

@@ -60,7 +60,14 @@ jobs:
       - name: dbt deps
         run: uv run --frozen --group dbt dbt deps
 
-      - name: dbt unit tests
+      - name: Build empty parents of unit-tested models (ci)
+        env:
+          DBT_TARGET: ci
+        run: uv run --frozen --group dbt dbt run --select "+test_type:unit" --empty
+
+      - name: dbt unit tests (ci)
+        env:
+          DBT_TARGET: ci
         run: uv run --frozen --group dbt dbt test --select "test_type:unit"
 
       # warstwa semantyczna

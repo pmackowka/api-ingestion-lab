@@ -34,7 +34,7 @@ cd model
 uv run --env-file ../gcp.env --group dbt dbt deps                              # dbt_utils
 uv run --env-file ../gcp.env --group dbt dbt build                             # modele + testy, target dev → dw_dev
 uv run --env-file ../gcp.env --group dbt dbt build --select int_deal_revenue+  # model i wszystko, co z niego korzysta
-uv run --env-file ../gcp.env --group dbt dbt test --select "test_type:unit"    # tylko unit testy (to samo co CI)
+uv run --env-file ../gcp.env --group dbt dbt test --select "test_type:unit"    # tylko unit testy (CI: target ci z pustymi rodzicami)
 uv run --env-file ../gcp.env --group dbt dbt show --select fct_leads           # podgląd wyniku bez zapisu
 ```
 
@@ -122,7 +122,7 @@ Każdy test ma w YAML jedną linię komentarza z typem.
 | singular | `tests/` | faktura = kwota deala przeliczona kursem faktury (± pół centa), wpłaty ≤ brutto, Google pokazuje tylko adresy z sitemapy |
 | unit | `_<warstwa>__unit_tests.yml` | kurs z dnia przed fakturą, suma wpłat, flaga leada testowego |
 
-Unit testy wykonują się w BigQuery, więc w CI mają osobny job `dbt-unit-tests` z WIF ([`ci.yml`](../.github/workflows/ci.yml)). W `dbt build` unit test modelu biegnie przed jego budową, testy danych po niej; błąd pomija modele zależne (`SKIP`), a tabela z poprzedniego przebiegu zostaje.
+Unit testy wykonują się w BigQuery, więc w CI mają osobny job `dbt-unit-tests` z WIF ([`ci.yml`](../.github/workflows/ci.yml)). Unit test wymaga, żeby bezpośredni rodzice testowanego modelu istnieli w hurtowni ([dokumentacja dbt](https://docs.getdbt.com/docs/build/unit-tests)), więc CI najpierw buduje ich puste wersje (`dbt run --select "+test_type:unit" --empty`, `where false limit 0`) w osobnym datasecie `dw_ci` (target `ci`) — w `dw_dev` puste widoki nadpisałyby dane lokalne, a bez tego kroku nowa kolumna w `stg_*` przed lokalnym buildem wywracała CI. W `dbt build` unit test modelu biegnie przed jego budową, testy danych po niej; błąd pomija modele zależne (`SKIP`), a tabela z poprzedniego przebiegu zostaje.
 
 ## Ograniczenia
 

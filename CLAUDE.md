@@ -84,7 +84,7 @@ Odtworzenie danych po długiej przerwie (np. pół roku, `pipeline.yml` nie dzia
 - `slack/` — bot Slack w n8n (instancja z repo `n8n-runtime`) i alerty z GitHub Actions i Airflow: `alert.py` + `test_alert.py` (raport dnia i alarm pipeline przez Incoming Webhook), `workflow.json` (eksport bez identyfikatorów), `README.md` (konfiguracja i uruchomienie), `testy-odpowiedzi.md` (pytania, wzorce, wyniki przed i po zmianach promptu).
 - `docs/` — dokumenty przekrojowe: `konfiguracja.md` (wspólne środowisko GCP i WIF dla GitHub Actions), `orkiestracja.md` (porównanie wariantów orkiestracji i platform do uruchamiania ingestu), `warstwa-semantyczna.md` (dbt Semantic Layer a Apache Ossie). `uml-diagram.md` w korzeniu — diagram klas z kluczami łączącymi źródła i diagram sekwencji.
 - `pyproject.toml` + `uv.lock` — jedno środowisko dla wszystkich folderów (świadomie, bez osobnych projektów).
-- `.github/workflows/ci.yml` — job `tests`: `uv sync --frozen` + `uv run pytest`, bez dostępu do GCP; job `dbt-unit-tests`: WIF jak w `pipeline.yml`, `dbt deps` + unit testy dbt (`--select "test_type:unit"`), bo wykonują się w BigQuery.
+- `.github/workflows/ci.yml` — job `tests`: `uv sync --frozen` + `uv run pytest`, bez dostępu do GCP; job `dbt-unit-tests`: WIF jak w `pipeline.yml`, `dbt deps` + puste modele-rodzice (`dbt run --select "+test_type:unit" --empty`) i unit testy dbt (`--select "test_type:unit"`) na targecie `ci` (dataset `dw_ci`), bo wykonują się w BigQuery.
 
 ## Komendy
 
