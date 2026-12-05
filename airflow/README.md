@@ -1,6 +1,6 @@
 # airflow — orkiestracja w Airflow lokalnie (Docker na Macu)
 
-DAG `pipeline` robi to samo co [`pipeline.yml`](../.github/workflows/pipeline.yml) w GitHub Actions: 7 ingestów → generator HubSpot i `dbt build` → `dbt source freshness` → raport dnia albo alarm na Slacku ([`slack/alert.py`](../slack/alert.py)). Wariant do nauki orkiestracji bez płatnego Cloud Composer; dlaczego oficjalny `docker-compose.yaml`, a nie Astro CLI czy `airflow standalone` — [`docs/orkiestracja.md`](../docs/orkiestracja.md#airflow-lokalnie--jak-uruchomić). Gdzie co leży i jak biegnie jedno zadanie: [`uml-diagram.md`](../uml-diagram.md#diagram-wdrożenia-i-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
+DAG `pipeline` robi to samo co [`pipeline.yml`](../.github/workflows/pipeline.yml) w GitHub Actions: 6 ingestów → generator HubSpot → ingest HubSpot → `dbt build` → `dbt source freshness` → raport dnia albo alarm na Slacku ([`slack/alert.py`](../slack/alert.py)). Wariant do nauki orkiestracji bez płatnego Cloud Composer; dlaczego oficjalny `docker-compose.yaml`, a nie Astro CLI czy `airflow standalone` — [`docs/orkiestracja.md`](../docs/orkiestracja.md#airflow-lokalnie--jak-uruchomić). Gdzie co leży i jak biegnie jedno zadanie: [`uml-diagram.md`](../uml-diagram.md#diagram-wdrożenia-i-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
 
 ![DAG pipeline w widoku Graph: uv_sync → 7 ingestów → dbt_build i generate_leads → dbt_source_freshness, alert i watcher za wszystkimi zadaniami](../docs/img/airflow-pipeline-graph.png)
 
@@ -45,9 +45,10 @@ Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głó
 | `actions/checkout` | repo zamontowane w `/opt/api-ingestion-lab` |
 | WIF → konto `ingest-runner` | zamontowane ADC repo (impersonation `ingest-runner`) |
 | `uv sync --frozen` w każdym jobie | zadanie `uv_sync` raz na przebieg, venv w `/home/airflow/venv` |
-| job `ingest` z `strategy.matrix` (7 źródeł) | 7 zadań `BashOperator` z tym samym poleceniem |
+| job `ingest` z `strategy.matrix` (6 źródeł) | 6 zadań `BashOperator` z tym samym poleceniem |
+| job `hubspot`: `needs: generate-leads` | `generate_leads >> hubspot` |
 | `secrets.HUBSPOT_ACCESS_TOKEN` | Variable `HUBSPOT_ACCESS_TOKEN` (szyfrowana kluczem Fernet, maskowana w logach) |
-| `needs: ingest` | `ingest >> dbt_build`, `ingest >> generate_leads` |
+| `needs: ingest`, `needs: [ingest, hubspot]` | `ingest >> generate_leads`, `[*ingest, hubspot] >> dbt_build` |
 | `if: ${{ !cancelled() }}` | `trigger_rule=TriggerRule.ALL_DONE` |
 | przebieg czerwony, gdy padnie dowolny job | zadanie `watcher` z `TriggerRule.ONE_FAILED` |
 | job `alert`: nieudane joby z `toJSON(needs)` + `jq` | zadanie `alert` (`@task.bash`): nieudane zadania z `ti.get_task_states` |
@@ -57,7 +58,7 @@ Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głó
 
 - **`UV_PROJECT_ENVIRONMENT=/home/airflow/venv`:** bez niej `uv sync` w kontenerze nadpisałby `.venv` z Maca (Python dla macOS) zamontowany razem z repo. Obraz `apache/airflow:3.4.0` ma już `uv`, więc własny `Dockerfile` nie jest potrzebny.
 - **`--target-path /tmp/dbt/target`:** `model/` jest zamontowany z Maca — bez tego build z `--target prod` nadpisałby lokalny `target/` z dev i `mf` zacząłby czytać `dw_prod`.
-- **`watcher`:** Airflow ustala stan przebiegu po zadaniach końcowych. `generate_leads`, `dbt_source_freshness` i `alert` mają `ALL_DONE`, więc bez strażnika przebieg z padniętym ingestem był `success` (sprawdzone 2026-12-01).
+- **`watcher`:** Airflow ustala stan przebiegu po zadaniach końcowych. `generate_leads`, `hubspot`, `dbt_source_freshness` i `alert` mają `ALL_DONE`, więc bez strażnika przebieg z padniętym ingestem był `success` (sprawdzone 2026-12-01).
 - **`ti.get_task_states` w zadaniu `alert`:** Airflow 3 nie pozwala kodowi zadania czytać bazy metadanych; stany zadań przebiegu daje Task Execution API (`{run_id: {task_id: stan}}`, sprawdzone w obrazie 3.4.0 2026-12-04). Lista zadań to `upstream_task_ids`, więc nowe zadanie podpięte pod `alert` samo trafia do alarmu.
 - **Bez Celery-specyficznych zmian:** compose zostaje przy CeleryExecutor (redis + worker) jak w oficjalnym pliku; dokumentacja Airflow zastrzega, że zmiany w nim wymagają wiedzy o Dockerze.
 

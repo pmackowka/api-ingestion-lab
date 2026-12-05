@@ -56,7 +56,7 @@ uv run --env-file ../gcp.env --group dbt dbt show --select fct_leads           #
 | `fct_traffic_daily` | mart (tabela) | dzień × `source / medium` | sesje i kliknięcia w kontakt z GA4 |
 | `fct_leads` | mart (tabela) | kontakt (lead) | lead z sumą deali, wygranych, faktur i wpłat |
 | `fct_payments` | mart (tabela) | wpłata | wpłata w PLN po dniu wpłaty, z leadem i źródłem |
-| `fct_source_daily` | mart (tabela) | dzień × `source / medium`, każdy dzień zakresu × każde źródło (zera) | sesje, leady, wygrane i wpływy zsumowane przed złączeniem, bez leadów testowych — tabela dla bota w Slacku i alertów |
+| `fct_source_daily` | mart (tabela) | dzień × `source / medium`, każdy dzień zakresu × każde źródło (zera) | sesje, leady, wygrane (po dniu leada i po dniu zamknięcia deala) i wpływy zsumowane przed złączeniem, bez leadów testowych — tabela dla bota w Slacku i alertów |
 
 ## Warstwa semantyczna
 
@@ -127,6 +127,5 @@ Unit testy wykonują się w BigQuery, więc w CI mają osobny job `dbt-unit-test
 ## Ograniczenia
 
 - `raw_odoo` ładuje się tylko lokalnie (`odoo.ingest`), poza `pipeline.yml` — w sandboxie wygasa po 60 dniach bez przeładowania.
-- Job `dbt` czeka na wszystkie ingesty (`needs: ingest`): awaria jednego źródła wstrzymuje cały build tego dnia.
+- Job `dbt` czeka na wszystkie ingesty (`needs: [ingest, hubspot]`): awaria jednego źródła wstrzymuje cały build tego dnia.
 - Sitemapa to migawka (SCD 1): dzisiejszy tytuł i data zmiany artykułu trafiają też do wcześniejszych dni. Historia zmian wymagałaby `dbt snapshot`, który aktualizuje wiersze (DML) — sandbox go odrzuca.
-- `generate-leads` i `dbt` biegną równolegle, więc nowe leady z HubSpota trafiają do `fct_leads` dzień później.

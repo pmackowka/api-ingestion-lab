@@ -62,11 +62,11 @@ Darmowy model w OpenRouter może zniknąć z oferty — wtedy w nodzie „OpenRo
 
 ## Alerty
 
-Job `alert` w [`pipeline.yml`](../.github/workflows/pipeline.yml) biegnie po `ingest`, `generate-leads` i `dbt`, także gdy któryś padł, i uruchamia [`alert.py`](alert.py):
+Job `alert` w [`pipeline.yml`](../.github/workflows/pipeline.yml) biegnie po `ingest`, `generate-leads`, `hubspot` i `dbt`, także gdy któryś padł, i uruchamia [`alert.py`](alert.py):
 
 | Wynik jobów | Wiadomość na `#dane` |
 |---|---|
-| wszystkie `success` | raport za wczoraj z `fct_source_daily`: sesje, leady, wygrane deale (netto), wpływy (brutto) |
+| wszystkie `success` | raport za wczoraj z `fct_source_daily`: sesje, leady, deale wygrane tego dnia (po dacie zamknięcia, netto), wpływy (brutto) |
 | któryś `failure` albo `skipped` | alarm z nazwami jobów i linkiem do przebiegu — liczby w martach mogą być nieaktualne |
 | wczorajszego dnia nie ma w marcie | alarm o braku danych |
 

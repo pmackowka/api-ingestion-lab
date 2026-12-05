@@ -17,7 +17,7 @@ Dotyczy [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml): j
 - **Wszystkie ingesty mają ten sam interfejs** (`common/cli.py`: `--project`, `--lookback-days`, …), więc różnią się tylko nazwą modułu i dodatkowymi argumentami (`--property`, `--site`). To dokładnie przypadek, do którego jest macierz: ten sam przepis, inne parametry. Warianty 2 i 4 powielałyby kopie, które z czasem się rozjeżdżają.
 - **Izolacja awarii bez dodatkowej logiki.** Timeout API NBP nie zatrzymuje GA4. Domyślnie `fail-fast` jest `true` i anulowałby pozostałe źródła, stąd jawne `false`. W wariancie 3 trzeba by to obchodzić `continue-on-error` na każdym kroku.
 - **Ponowienie tylko tego, co padło.** Każde źródło to osobny job, więc `gh run rerun <id> --failed` powtarza jedno źródło; zapis z podmianą zakresu jest idempotentny, więc powtórka jest bezpieczna.
-- **Bramka przed dbt.** Job `dbt` ma `needs: ingest`. Gdy którekolwiek źródło padnie, dbt zostaje pominięty — model nie liczy się na niepełnych danych. To świadomy wybór: lepiej brak świeżego raportu niż raport z dziurą po jednym źródle.
+- **Bramka przed dbt.** Job `dbt` ma `needs: [ingest, hubspot]`. Gdy którekolwiek źródło padnie, dbt zostaje pominięty — model nie liczy się na niepełnych danych. To świadomy wybór: lepiej brak świeżego raportu niż raport z dziurą po jednym źródle.
 - **Dlaczego nie Airflow:** daje stan per zadanie, datę logiczną przebiegu i backfill jednym poleceniem, ale wymaga billingu i stale działającego środowiska. Przy siedmiu skryptach i jednym kroku dbt to przerost; `needs:` + „Re-run failed jobs” wystarczają. Kiedy Airflow się opłaca: wiersz 6 tabeli w sekcji [„Gdzie uruchamiać ingest”](#gdzie-uruchamiać-ingest).
 
 Koszt macierzy: każdy job osobno instaluje uv i zależności (z cache) i w prywatnym repo jest rozliczany osobno, zaokrąglany w górę do pełnej minuty. Siedem jobów po kilkadziesiąt sekund = ok. 7 minut dziennie zamiast 1–2 w wariancie 3. Przy tej skali bez znaczenia.
@@ -31,7 +31,8 @@ Koszt macierzy: każdy job osobno instaluje uv i zależności (z cache) i w pryw
 | `permissions: id-token: write` | job może poprosić GitHuba o token OIDC — bez tego WIF nie zadziała |
 | `concurrency` bez anulowania | dwa przebiegi naraz pisałyby do tych samych tabel; drugi czeka |
 | `--lookback-days 7` | ostatnie dni pogody, GA4 i Search Console są wstępne; tydzień przerwy nie zostawia luki |
-| job `generate-leads`: `needs: ingest` + `if: ${{ !cancelled() }}` | generator HubSpot (leady i deale z kliknięć GA4) po ingeście, także gdy padło inne źródło — potrzebuje tylko GA4, a upsert jest idempotentny. Ingest HubSpota w macierzy już się wtedy skończył, więc nowe leady i deale trafią do `raw_hubspot` w następnym przebiegu |
+| job `generate-leads`: `needs: ingest` + `if: ${{ !cancelled() }}` | generator HubSpot (leady i deale z kliknięć GA4) po ingeście, także gdy padło inne źródło — potrzebuje tylko GA4, a upsert jest idempotentny |
+| job `hubspot` poza macierzą: `needs: generate-leads` + `if: ${{ !cancelled() }}` | ingest HubSpota po generatorze, więc wczorajsze leady trafiają do `raw_hubspot` i martów w tym samym przebiegu — w macierzy biegł przed generatorem i raport dnia pokazywał zero leadów. Biegnie także po awarii generatora, bo pobiera migawkę z API; token `HUBSPOT_ACCESS_TOKEN` dostaje tylko ten job |
 | `dbt source freshness` z `if: ${{ !cancelled() }}` | świeżość źródeł sprawdzana także wtedy, gdy `dbt build` padł — stare dane to częsta przyczyna padających testów |
 | `google-github-actions/auth` z kontem usługi | Python czyta poświadczenia przez `google.auth.default()` jak lokalnie; GA4 i Search Console widzą znajome konto `ingest-runner` |
 
