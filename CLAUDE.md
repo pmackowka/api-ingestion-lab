@@ -85,6 +85,7 @@ Odtworzenie danych po długiej przerwie (np. pół roku, `pipeline.yml` nie dzia
 - `docs/` — dokumenty przekrojowe: `konfiguracja.md` (wspólne środowisko GCP i WIF dla GitHub Actions), `orkiestracja.md` (porównanie wariantów orkiestracji i platform do uruchamiania ingestu), `warstwa-semantyczna.md` (dbt Semantic Layer a Apache Ossie). `uml-diagram.md` w korzeniu — diagram klas z kluczami łączącymi źródła i diagram sekwencji.
 - `pyproject.toml` + `uv.lock` — jedno środowisko dla wszystkich folderów (świadomie, bez osobnych projektów).
 - `.github/workflows/ci.yml` — job `tests`: `uv sync --frozen` + `uv run pytest`, bez dostępu do GCP; job `dbt-unit-tests`: WIF jak w `pipeline.yml`, `dbt deps` + puste modele-rodzice (`dbt run --select "+test_type:unit" --empty`) i unit testy dbt (`--select "test_type:unit"`) na targecie `ci` (dataset `dw_ci`), bo wykonują się w BigQuery.
+- `.github/workflows/dbt-docs.yml` — po pushu zmieniającym `model/**` (i `workflow_dispatch`): `dbt docs generate --target prod --no-send-anonymous-usage-stats --output-dir site` bez dostępu do GCP → GitHub Pages (https://pmackowka.github.io/api-ingestion-lab/). dbt 2.0 generuje katalog (`index.html`, `assets/`, parquet w `info_schema/`), nie `static_index.html` jak 1.x; flaga wyłącza telemetrię w przeglądarkach odwiedzających. Strona startowa: blok `__overview__` w `model/models/overview.md`; zepsuty blok daje tylko ostrzeżenie, a strona wraca do domyślnego „Welcome!”.
 
 ## Komendy
 
