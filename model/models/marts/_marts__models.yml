@@ -321,7 +321,7 @@ models:
         filter: "not {{ Dimension('lead__is_test_lead') }}"
 
   - name: fct_source_daily
-    description: Ruch, leady, wygrane i wpływy na jednym ziarnie; jeden wiersz = dzień × source / medium, dla każdego dnia w zakresie danych i każdego źródła z dim_source, także bez zdarzeń (zera). Liczba dni = count(distinct date_day). Każdy fakt zsumowany przed złączeniem, bez leadów testowych — kolumny sumuj wprost, bez złączeń z innymi faktami. won_deals i won_amount liczą się po dniu leada, closed_won_deals i closed_won_amount po dniu zamknięcia deala, received_amount po dniu wpłaty.
+    description: Ruch, leady, wygrane i wpływy na jednym ziarnie; jeden wiersz = dzień × source / medium, dla każdego dnia od pierwszego zdarzenia do wczoraj (albo do ostatniego zdarzenia, jeśli jest późniejsze) i każdego źródła z dim_source, także bez zdarzeń (zera). Liczba dni = count(distinct date_day). Każdy fakt zsumowany przed złączeniem, bez leadów testowych — kolumny sumuj wprost, bez złączeń z innymi faktami. won_deals i won_amount liczą się po dniu leada, closed_won_deals i closed_won_amount po dniu zamknięcia deala, received_amount po dniu wpłaty.
     data_tests:
       # generic z paczki: ziarno modelu (dzień × source / medium) bez duplikatów
       - dbt_utils.unique_combination_of_columns:
