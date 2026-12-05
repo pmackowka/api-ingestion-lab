@@ -9,16 +9,12 @@ PROJECT = "api-ingestion-lab-bq"
 LOOKBACK_DAYS = 7
 DBT = "uv run --frozen --group dbt dbt"
 DBT_PATHS = "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs"
-# Backfill bez dziur: okno 7 dni liczone od daty logicznej przebiegu (ds), a nie od dziś.
-# Zastąpiłoby --lookback-days w ingestach z oknem dat (nbp, weather, ga4, search_console, holidays).
-# WINDOW = "--start {{ macros.ds_add(ds, -6) }} --end {{ ds }}"
 
 with DAG(
     dag_id="pipeline",
     schedule=CronTriggerTimetable("41 1 * * *", timezone="Europe/Warsaw"),
     start_date=pendulum.datetime(2026, 11, 30, tz="Europe/Warsaw"),
     catchup=False,
-    # catchup=True: po ponownym włączeniu Dockera Airflow sam utworzy przebiegi za dni, w których nie działał.
     max_active_runs=1,
     tags=["ingest", "dbt"],
 ):

@@ -60,6 +60,7 @@ Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głó
 - **`--target-path /tmp/dbt/target`:** `model/` jest zamontowany z Maca — bez tego build z `--target prod` nadpisałby lokalny `target/` z dev i `mf` zacząłby czytać `dw_prod`.
 - **`watcher`:** Airflow ustala stan przebiegu po zadaniach końcowych. `generate_leads`, `hubspot`, `dbt_source_freshness` i `alert` mają `ALL_DONE`, więc bez strażnika przebieg z padniętym ingestem był `success` (sprawdzone 2026-12-01).
 - **`ti.get_task_states` w zadaniu `alert`:** Airflow 3 nie pozwala kodowi zadania czytać bazy metadanych; stany zadań przebiegu daje Task Execution API (`{run_id: {task_id: stan}}`, sprawdzone w obrazie 3.4.0 2026-12-04). Lista zadań to `upstream_task_ids`, więc nowe zadanie podpięte pod `alert` samo trafia do alarmu.
+- **`--lookback-days` i `catchup=False` zamiast okna z daty logicznej:** polecenia są te same co w `pipeline.yml`. Backfill bez dziur dałoby okno liczone od daty logicznej przebiegu, a nie od dziś — `--start {{ macros.ds_add(ds, -6) }} --end {{ ds }}` w ingestach z oknem dat (`nbp`, `weather`, `ga4`, `search_console`, `holidays`) — razem z `catchup=True`, przy którym po ponownym włączeniu Dockera Airflow sam tworzy przebiegi za dni, w których nie działał.
 - **Bez Celery-specyficznych zmian:** compose zostaje przy CeleryExecutor (redis + worker) jak w oficjalnym pliku; dokumentacja Airflow zastrzega, że zmiany w nim wymagają wiedzy o Dockerze.
 
 ## Ograniczenia
