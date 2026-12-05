@@ -7,6 +7,8 @@ with source_daily as (
         sum(leads) as leads,
         sum(won_deals) as won_deals,
         sum(won_amount) as won_amount,
+        sum(closed_won_deals) as closed_won_deals,
+        sum(closed_won_amount) as closed_won_amount,
         sum(received_amount) as received_amount
     from {{ ref('fct_source_daily') }}
 ),
@@ -51,6 +53,12 @@ comparison as (
     from source_daily, leads
     union all
     select 'won_amount', source_daily.won_amount, leads.won_amount
+    from source_daily, leads
+    union all
+    select 'closed_won_deals', source_daily.closed_won_deals, leads.won_deals
+    from source_daily, leads
+    union all
+    select 'closed_won_amount', source_daily.closed_won_amount, leads.won_amount
     from source_daily, leads
     union all
     select 'received_amount', source_daily.received_amount, payments.received_amount
