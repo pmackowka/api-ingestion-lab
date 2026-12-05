@@ -58,7 +58,8 @@ joined as (
 days as (
     select date_day
     from {{ ref('dim_date') }}
-    where date_day between (select min(date_day) from joined) and (select max(date_day) from joined)
+    where date_day between (select min(date_day) from joined)
+        and greatest((select max(date_day) from joined), date_sub(current_date('Europe/Warsaw'), interval 1 day))
 ),
 
 grid as (
