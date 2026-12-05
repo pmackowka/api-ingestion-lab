@@ -33,6 +33,8 @@ Przykładowy wiersz `fct_leads` (dane syntetyczne z konta testowego HubSpot i lo
 
 Faktura netto równa się kwocie wygranego deala po przeliczeniu kursem — pilnuje tego test [`assert_odoo_invoices_match_won_deals.sql`](model/tests/assert_odoo_invoices_match_won_deals.sql). Diagram klas z kluczami łączącymi źródła: [`uml-diagram.md`](uml-diagram.md).
 
+Opisy kolumn, testy, lineage i metryki każdego modelu: [dbt Docs](https://pmackowka.github.io/api-ingestion-lab/), np. [`fct_source_daily`](https://pmackowka.github.io/api-ingestion-lab/#/details/model.api_ingestion_lab.fct_source_daily/). Strona odświeża się po każdej zmianie w `model/` ([`dbt-docs.yml`](.github/workflows/dbt-docs.yml)).
+
 ## Uruchomienie
 
 [![CI](https://github.com/pmackowka/api-ingestion-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/pmackowka/api-ingestion-lab/actions/workflows/ci.yml)
