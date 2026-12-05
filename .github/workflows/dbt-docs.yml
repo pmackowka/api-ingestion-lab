@@ -1,0 +1,42 @@
+name: dbt docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "model/**"
+      - ".github/workflows/dbt-docs.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: model
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group dbt
+      - run: uv run --frozen --group dbt dbt deps
+      - run: uv run --frozen --group dbt dbt docs generate --target prod --no-send-anonymous-usage-stats --output-dir site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: model/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
