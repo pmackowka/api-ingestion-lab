@@ -58,6 +58,7 @@ with DAG(
         cwd=REPO,
         env={"HUBSPOT_ACCESS_TOKEN": "{{ var.value.HUBSPOT_ACCESS_TOKEN }}"},
         append_env=True,
+        trigger_rule=TriggerRule.ALL_DONE,
     )
 
     holidays = BashOperator(
@@ -94,17 +95,17 @@ with DAG(
         trigger_rule=TriggerRule.ALL_DONE,
     )
 
-    ingest = [nbp, weather, ga4, search_console, hubspot, holidays, sitemap]
+    ingest = [nbp, weather, ga4, search_console, holidays, sitemap]
     uv_sync >> ingest
-    ingest >> generate_leads
-    ingest >> dbt_build >> dbt_source_freshness
+    ingest >> generate_leads >> hubspot
+    [*ingest, hubspot] >> dbt_build >> dbt_source_freshness
 
     watcher = BashOperator(
         task_id="watcher",
         bash_command="echo 'Co najmniej jedno zadanie padło' && exit 1",
         trigger_rule=TriggerRule.ONE_FAILED,
     )
-    [uv_sync, *ingest, generate_leads, dbt_build, dbt_source_freshness] >> watcher
+    [uv_sync, *ingest, generate_leads, hubspot, dbt_build, dbt_source_freshness] >> watcher
 
     @task.bash(
         trigger_rule=TriggerRule.ALL_DONE,
@@ -118,4 +119,4 @@ with DAG(
         failed = ",".join(sorted(t for t in ti.task.upstream_task_ids if states.get(t) != "success"))
         return f'uv run --frozen python -m slack.alert --project {PROJECT} --failed-jobs "{failed}" --run-url "{ti.log_url}"'
 
-    [uv_sync, *ingest, generate_leads, dbt_build, dbt_source_freshness] >> alert()
+    [uv_sync, *ingest, generate_leads, hubspot, dbt_build, dbt_source_freshness] >> alert()
