@@ -13,8 +13,8 @@ QUERY = """
 select
     sum(sessions) as sessions,
     sum(leads) as leads,
-    sum(won_deals) as won_deals,
-    sum(won_amount) as won_amount,
+    sum(closed_won_deals) as won_deals,
+    sum(closed_won_amount) as won_amount,
     sum(received_amount) as received_amount
 from `{project}.dw_prod.fct_source_daily`
 where date_day = @day
