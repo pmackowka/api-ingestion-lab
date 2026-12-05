@@ -2,7 +2,7 @@
 
 DAG `pipeline` robi to samo co [`pipeline.yml`](../.github/workflows/pipeline.yml) w GitHub Actions: 6 ingestów → generator HubSpot → ingest HubSpot → `dbt build` → `dbt source freshness` → raport dnia albo alarm na Slacku ([`slack/alert.py`](../slack/alert.py)). Wariant do nauki orkiestracji bez płatnego Cloud Composer; dlaczego oficjalny `docker-compose.yaml`, a nie Astro CLI czy `airflow standalone` — [`docs/orkiestracja.md`](../docs/orkiestracja.md#airflow-lokalnie--jak-uruchomić). Gdzie co leży i jak biegnie jedno zadanie: [`uml-diagram.md`](../uml-diagram.md#diagram-wdrożenia-i-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
 
-![DAG pipeline w widoku Graph: uv_sync → 7 ingestów → dbt_build i generate_leads → dbt_source_freshness, alert i watcher za wszystkimi zadaniami](../docs/img/airflow-pipeline-graph.png)
+![DAG pipeline w widoku Graph: uv_sync → 6 ingestów → generate_leads → hubspot → dbt_build → dbt_source_freshness, alert i watcher za wszystkimi zadaniami](../docs/img/airflow-pipeline-graph.png)
 
 Widok Graph w interfejsie Airflow: `alert` i `watcher` zależą od wszystkich zadań, bo reguły wyzwalania patrzą tylko na bezpośrednich poprzedników.
 
