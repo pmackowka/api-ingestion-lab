@@ -21,6 +21,19 @@ leads as (
     group by date_day, source_medium
 ),
 
+closed_won as (
+    select
+        deals.close_date as date_day,
+        leads.source_medium,
+        count(*) as closed_won_deals,
+        sum(deals.amount) as closed_won_amount
+    from {{ ref('int_deal_revenue') }} as deals
+    inner join {{ ref('fct_leads') }} as leads
+        using (contact_id)
+    where deals.is_won and not leads.is_test_lead
+    group by date_day, source_medium
+),
+
 payments as (
     select
         payment_date as date_day,
@@ -35,6 +48,8 @@ joined as (
     select *
     from traffic
     full outer join leads
+        using (date_day, source_medium)
+    full outer join closed_won
         using (date_day, source_medium)
     full outer join payments
         using (date_day, source_medium)
@@ -65,6 +80,8 @@ select
     coalesce(joined.leads, 0) as leads,
     coalesce(joined.won_deals, 0) as won_deals,
     coalesce(joined.won_amount, 0) as won_amount,
+    coalesce(joined.closed_won_deals, 0) as closed_won_deals,
+    coalesce(joined.closed_won_amount, 0) as closed_won_amount,
     coalesce(joined.received_amount, 0) as received_amount
 from grid
 left join joined
