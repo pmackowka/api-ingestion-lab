@@ -1,0 +1,152 @@
+1
+00:00:00,000 --> 00:00:03,197
+Ruch na stronie, lead w CRM, faktura w ERP:
+
+2
+00:00:03,197 --> 00:00:06,496
+trzy systemy i nikt nie widzi całości.
+
+3
+00:00:06,496 --> 00:00:11,625
+Biznes pyta o jedno: które źródło ruchu przynosi pieniądze, a nie tylko wejścia.
+
+4
+00:00:11,625 --> 00:00:16,899
+To repo składa ten łańcuch w BigQuery, od sesji w GA4 po wpłatę w złotówkach.
+
+5
+00:00:16,899 --> 00:00:21,650
+Dane z GA4 i Search Console są prawdziwe, CRM i ERP przykładowe.
+
+6
+00:00:26,070 --> 00:00:28,203
+Źródło z datami pobiera okno dat,
+
+7
+00:00:28,203 --> 00:00:32,843
+ładuje je do tabeli roboczej i podmienia zakres w tabeli docelowej.
+
+8
+00:00:32,843 --> 00:00:36,348
+Uruchom to dwa razy, a stan będzie ten sam, bez duplikatów.
+
+9
+00:00:36,348 --> 00:00:40,420
+Nawet w sandboxie BigQuery, który nie pozwala zmieniać wierszy.
+
+10
+00:00:43,520 --> 00:00:49,060
+Co noc GitHub Actions odświeża źródła w chmurze: sześć ingestów równolegle,
+
+11
+00:00:49,060 --> 00:00:54,138
+generator leadów, ingest CRM, dbt i raport na Slacku.
+
+12
+00:00:54,138 --> 00:00:56,371
+Zajmuje to dwie, trzy minuty.
+
+13
+00:00:56,371 --> 00:00:59,133
+ERP działa lokalnie i ładuję go ręcznie.
+
+14
+00:00:59,133 --> 00:01:02,730
+Gdy któryś krok padnie, zamiast raportu przychodzi alarm.
+
+15
+00:01:03,090 --> 00:01:06,049
+dbt składa z tego model lead-to-cash:
+
+16
+00:01:06,049 --> 00:01:09,992
+warstwy pośrednie i cztery fakty na wspólnych wymiarach.
+
+17
+00:01:09,992 --> 00:01:13,821
+Jedna komenda buduje dwadzieścia jeden modeli i uruchamia sto trzydzieści
+
+18
+00:01:13,821 --> 00:01:17,246
+testów oraz sześć testów jednostkowych.
+
+19
+00:01:17,246 --> 00:01:17,246
+Osobny test pilnuje,
+
+20
+00:01:17,246 --> 00:01:23,000
+żeby faktura netto zgadzała się z kwotą wygranej transakcji po przeliczeniu kursem.
+
+21
+00:01:23,000 --> 00:01:27,293
+Strona dokumentacji pokazuje, skąd bierze się każda liczba:
+
+22
+00:01:27,293 --> 00:01:29,480
+od surowych tabel po fakt dzienny.
+
+23
+00:01:31,110 --> 00:01:35,340
+Pytanie o kanały to jedno zapytanie MetricFlow, bez pisania kodu.
+
+24
+00:01:35,340 --> 00:01:38,661
+Dwadzieścia leadów, trzy wygrane transakcje,
+
+25
+00:01:38,661 --> 00:01:41,182
+dwadzieścia siedem tysięcy sześćset złotych netto.
+
+26
+00:01:41,182 --> 00:01:45,624
+Direct ma najwięcej leadów, siedem, i żadnej wygranej.
+
+27
+00:01:45,624 --> 00:01:50,182
+Organic Social pięć leadów, jedną wygraną, osiem tysięcy złotych.
+
+28
+00:01:50,182 --> 00:01:54,341
+AI Assistant i Owned po jednym leadzie, oba wygrane.
+
+29
+00:01:54,341 --> 00:01:57,597
+CRM jest syntetyczny, więc zwycięzca to przypadek.
+
+30
+00:01:57,597 --> 00:02:00,620
+Liczy się to, że odpowiedź to jedno polecenie.
+
+31
+00:02:00,920 --> 00:02:03,262
+Inne pytanie zadaję po polsku na Slacku.
+
+32
+00:02:03,262 --> 00:02:08,432
+Agent w n8n sam pisze zapytania do hurtowni i odpowiada z liczbami:
+
+33
+00:02:08,432 --> 00:02:11,442
+Organic Search konwertuje sesje na leady na dwanaście procent,
+
+34
+00:02:11,442 --> 00:02:16,210
+pięć leadów z czterdziestu dwóch sesji, i spełnia próg trzydziestu sesji.
+
+35
+00:02:16,210 --> 00:02:19,784
+AI Assistant ma trzydzieści trzy procent, ale z trzech sesji,
+
+36
+00:02:19,784 --> 00:02:22,150
+więc agent zaznacza bardzo małą próbę.
+
+37
+00:02:26,500 --> 00:02:30,022
+Każdy etap ma własny opis z uruchomieniem krok po kroku.
+
+38
+00:02:30,022 --> 00:02:31,190
+Repo jest otwarte.
+
