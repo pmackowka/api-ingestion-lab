@@ -8,7 +8,7 @@ Pytaj agenta AI w n8n na Slacku o dane z GA4, Search Console, CRM HubSpot i ERP 
 
 Demo w 2,5 minuty: od sesji w GA4 do przychodu w PLN i pytania do bota na Slacku (GA4 i Search Console to prawdziwe dane, CRM i ERP syntetyczne, lektor AI, napisy po polsku; materiały do nagrania: [`docs/demo/`](docs/demo/README.md)).
 
-https://github.com/user-attachments/assets/9e594579-56ab-4833-918f-2291bacda4f2
+https://github.com/user-attachments/assets/27b6eea9-438b-4e82-8164-394edc486879
 
 ## Przykłady w Slacku
 
