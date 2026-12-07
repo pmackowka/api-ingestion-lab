@@ -1,7 +1,7 @@
 {% docs __overview__ %}
 # api-ingestion-lab — model lead-to-cash
 
-Model dbt w BigQuery od ruchu na stronie do pieniędzy na koncie: sesja w GA4 → lead w HubSpot → deal → faktura w Odoo → wpłata w PLN, z kontekstem dnia (pogoda, święta, kurs NBP). Ingest z 8 API, orkiestrację i bota w Slacku opisuje [README w repozytorium](https://github.com/pmackowka/api-ingestion-lab). Ta strona mówi, jak czytać dane.
+Model dbt w BigQuery od ruchu na stronie do pieniędzy na koncie: sesja w GA4 → lead w HubSpot → deal → faktura w Odoo → wpłata w PLN, z kontekstem dnia (pogoda, święta, kurs NBP). Ingest z 7 API i sitemapy, orkiestrację i bota w Slacku opisuje [README w repozytorium](https://github.com/pmackowka/api-ingestion-lab). Ta strona mówi, jak czytać dane.
 
 ## Od czego zacząć
 
