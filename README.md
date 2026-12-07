@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/github/license/pmackowka/api-ingestion-lab)](LICENSE)
 
-Pytaj agenta AI w n8n na Slacku o dane z GA4, Search Console, CRM HubSpot i ERP Odoo; dostawaj codzienny raport na Slacku i alarm, gdy pipeline się wysypie. Pipeline'y w Pythonie ładują 8 API (także NBP, Open-Meteo, Nager.Date, sitemapa) do BigQuery, dbt z MetricFlow buduje model lead-to-cash jako gwiazdę Kimballa, a całość uruchamia GitHub Actions albo Airflow, do wyboru.
+Pytaj agenta AI w n8n na Slacku o dane z GA4, Search Console, CRM HubSpot i ERP Odoo; dostawaj codzienny raport na Slacku i alarm, gdy pipeline się wysypie. Pipeline'y w Pythonie ładują 8 API (także NBP, Open-Meteo, Nager.Date, sitemapa) do BigQuery, dbt buduje model lead-to-cash jako gwiazdę Kimballa, MetricFlow liczy z niego metryki zdefiniowane raz w YAML, a całość uruchamia GitHub Actions albo Airflow, do wyboru.
 
 Łańcuch: ruch i wyszukiwanie (GA4, Search Console z artykułami z sitemapy) → lead w CRM → faktura w ERP → przychód w PLN, z kontekstem dnia (kurs NBP, pogoda, święta).
 
