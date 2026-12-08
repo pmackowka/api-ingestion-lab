@@ -44,7 +44,8 @@ def fetch_contact_clicks(client: bigquery.Client, project: str, dataset: str, st
 
 def build_leads(clicks: list[dict], seed: int = SEED, rate: float = LEAD_RATE) -> list[dict]:
     """Kliknięcia -> leady (właściwości kontaktu HubSpot)."""
-    leads, rng, current_day, n = [], None, None, 0
+    leads, current_day, n = [], None, 0
+    rng: random.Random
     for row in clicks:
         day = row["report_date"]
         if day != current_day:
