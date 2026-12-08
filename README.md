@@ -45,6 +45,7 @@ Opisy kolumn, testy, lineage i metryki każdego modelu: [dbt Docs](https://pmack
 
 ```bash
 uv sync --frozen   # zależności z uv.lock
+uv run mypy        # kontrola typów kodu źródeł, to samo co CI
 uv run pytest      # testy bez sieci i GCP, to samo co CI
 ```
 
