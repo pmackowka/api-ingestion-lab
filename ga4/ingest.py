@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import date, datetime, timezone
+from typing import Any
 
 from google.cloud import bigquery
 
@@ -65,7 +66,7 @@ def fetch_report(session, property_id: str, body: dict, page_size: int = PAGE_SI
 
 def report_body(start: date, end: date, dimensions: list[str], metrics: list[str], event_filter: list[str] | None = None) -> dict:
     """Treść zapytania runReport."""
-    body = {
+    body: dict[str, Any] = {
         "dateRanges": [{"startDate": start.isoformat(), "endDate": end.isoformat()}],
         "dimensions": [{"name": d} for d in dimensions],
         "metrics": [{"name": m} for m in metrics],
