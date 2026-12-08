@@ -29,6 +29,9 @@ jobs:
       - name: Sync
         run: uv sync --frozen
 
+      - name: Mypy
+        run: uv run mypy
+
       - name: Tests
         run: uv run pytest
 
