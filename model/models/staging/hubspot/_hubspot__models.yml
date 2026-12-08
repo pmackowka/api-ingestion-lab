@@ -22,7 +22,7 @@ models:
           # generic wbudowany: tylko zdarzenia kontaktu z CONTACT_EVENTS w ga4/ingest.py
           - accepted_values:
               arguments:
-                values: ["phone_reveal", "linkedin_click", "email_click", "email_reveal"]
+                values: ["phone_reveal", "linkedin_click", "email_click", "email_reveal", "chat_open"]
       - name: is_test_lead
         data_tests:
           # generic wbudowany
