@@ -40,8 +40,8 @@ def fetch(url: str) -> str:
 
 
 def parse_index(xml: str) -> list[str]:
-    """Indeks sitemap -> adresy sitemap."""
-    return [loc.text for loc in ET.fromstring(xml).findall("sm:sitemap/sm:loc", NS)]
+    """Indeks sitemap -> adresy sitemap; pusty <loc> jest pomijany."""
+    return [loc.text for loc in ET.fromstring(xml).findall("sm:sitemap/sm:loc", NS) if loc.text]
 
 
 def parse_urlset(xml: str) -> list[dict]:

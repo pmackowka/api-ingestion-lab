@@ -16,6 +16,12 @@ def test_parse_index_reads_sitemap_locations_with_namespace():
     assert parse_index(INDEX) == ["https://pmdata.pl/sitemap-0.xml"]
 
 
+def test_parse_index_skips_empty_loc():
+    xml = INDEX.replace("<loc>https://pmdata.pl/sitemap-0.xml</loc>", "<loc/>")
+
+    assert parse_index(xml) == []
+
+
 def test_parse_urlset_keeps_missing_lastmod_as_none():
     assert parse_urlset(URLSET) == [
         {"url": "https://pmdata.pl/", "lastmod": None},
