@@ -196,7 +196,7 @@ models:
         dimension:
           type: categorical
       - name: lead_event
-        description: Zdarzenie kontaktu z GA4, które dało leada (phone_reveal, linkedin_click, email_click, email_reveal).
+        description: Zdarzenie kontaktu z GA4, które dało leada (phone_reveal, linkedin_click, email_click, email_reveal, chat_open).
       - name: deals
         description: Liczba wszystkich deali leada (wygranych i niewygranych).
       - name: won_deals
