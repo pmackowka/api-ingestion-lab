@@ -13,5 +13,11 @@ dbt = [
     "dbt-oss>=2.0.11",
 ]
 dev = [
+    "mypy>=2.4.1",
     "pytest>=9.2.0",
+    "types-requests>=2.33.0.20261030",
 ]
+
+[tool.mypy]
+files = ["common", "nbp", "weather", "holidays", "ga4", "search_console", "sitemap", "hubspot", "odoo", "slack"]
+exclude = ['test_.*\.py$']
