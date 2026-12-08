@@ -15,7 +15,7 @@ SCOPES = ["https://www.googleapis.com/auth/analytics.readonly"]
 
 PAGE_SIZE = 100_000
 
-CONTACT_EVENTS = ["phone_reveal", "linkedin_click", "email_click", "email_reveal"]
+CONTACT_EVENTS = ["phone_reveal", "linkedin_click", "email_click", "email_reveal", "chat_open"]
 
 TRAFFIC_TABLE = "traffic_daily"
 CONTACTS_TABLE = "contact_events_daily"
