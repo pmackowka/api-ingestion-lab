@@ -39,15 +39,15 @@ Sprzątanie po zakończeniu projektu (konto HubSpot jest tymczasowe) — przypom
 2. Usunięcie `.env` z tokenem, sekretu `HUBSPOT_ACCESS_TOKEN` w GitHub, konta testowego, projektu aplikacji i klucza osobistego w HubSpot.
 3. Usunięcie reguły `Bash(uv run --env-file .env --env-file gcp.env python -m hubspot.*)` z `.claude/settings.local.json` — przywraca blokadę
    uruchamiania przez Claude Code kodu, który czyta tokeny z `.env`.
-4. Odoo: `docker compose -p odoo down -v` (tylko projekt `odoo`, n8n w Dockerze zostaje), usunięcie `ODOO_API_KEY` z `.env`
+4. Odoo: `docker compose -f odoo/docker-compose.yml down -v` (tylko projekt `api-ingestion-lab-odoo`, n8n w Dockerze zostaje), usunięcie `ODOO_API_KEY` z `.env`
    i reguły `Bash(uv run --env-file .env --env-file gcp.env python -m odoo.*)` z `.claude/settings.local.json`.
-5. Airflow: `docker compose -p airflow down -v --rmi all` z folderu `airflow/`, usunięcie `airflow/.env` i katalogu ADC
+5. Airflow: `docker compose down -v --rmi all` z folderu `airflow/` (projekt `api-ingestion-lab-airflow`), usunięcie `airflow/.env` i katalogu ADC
    `~/.config/gcloud-api-ingestion-lab` (oraz `gcp.env`), gdy repo nie będzie już uruchamiane.
 6. Slack + n8n — tylko na wyraźną decyzję Piotra (decyzja 2026-12-02: zostaje do pokazu na żywo, kroki w `slack/README.md`): usunięcie workflowu 030 i credentiali „Slack lab bot”, „BigQuery slack-reader”, „OpenRouter account” w n8n, konta usługi `slack-reader`
    (z wpisem `READER` w liście dostępu `dw_prod`), aplikacji „Dane pmdata” w Slacku (z Incoming Webhookiem) i klucza OpenRouter, sekretu `SLACK_WEBHOOK_URL` w GitHub, joba `alert` w `pipeline.yml` i zadania `alert` w `airflow/dags/pipeline.py`; rotacja klucza API n8n, który wyciekł do outputu sesji.
 
 Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2026-12-01 — prowadź go krok po kroku, robi to pierwszy raz):
-- `docker compose -p <projekt> stop` — zwalnia RAM, dane i obrazy zostają; `start` przywraca stan.
+- `docker compose stop` w folderze `airflow/` albo `docker compose -f odoo/docker-compose.yml stop` — zwalnia RAM, dane i obrazy zostają; `start` przywraca stan.
 - `down --rmi all` bez `-v` — usuwa kontenery i obrazy (Airflow ~4,1 GB, Odoo ~4,3 GB), zostawia wolumeny z bazami (~0,3 GB): po `up` Docker pobiera obrazy, a token HubSpot i webhook Slacka w Variables, klucz API i faktury Odoo zostają.
 - `down -v --rmi all` — usuwa też bazy: przy powrocie Variables `HUBSPOT_ACCESS_TOKEN` i `SLACK_WEBHOOK_URL` w Airflow i klucz API Odoo trzeba utworzyć od nowa (dane w BigQuery zostają).
 - Nigdy `docker system prune` ani komend na wszystkie kontenery — obok działa n8n (`n8n-runtime`).
@@ -55,9 +55,9 @@ Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2
 Powrót do projektu po przerwie (np. po miesiącu) — lokalne środowiska, wszystkie tylko na `127.0.0.1`:
 1. Docker Desktop włączony. Dane w BigQuery: sandbox kasuje tabele po 60 dniach, a GitHub wyłącza cron po 60 dniach bez aktywności w repo — wtedy `gh workflow run pipeline.yml` i sprawdzenie przebiegu (`gh run list --workflow pipeline.yml`).
 2. n8n: `cd /Users/p/Documents/dev/n8n-runtime && docker compose up -d` → http://localhost:5678; workflow 030 (bot Slack) włącza **Publish**, wyłącza **Unpublish** — pełny przebieg pokazu w `slack/README.md` („Pokaz na żywo”).
-3. Airflow: `cd /Users/p/Documents/dev/api-ingestion-lab/airflow && docker compose -p airflow up -d` → http://localhost:8080 (konto `airflow` / `airflow`); DAG `pipeline` zapauzowany — przebieg przyciskiem **Trigger** (ok. 2 min, na końcu raport na `#dane`). Odpauzowanie dubluje nocny raport z `pipeline.yml`.
+3. Airflow: `cd /Users/p/Documents/dev/api-ingestion-lab/airflow && docker compose up -d` → http://localhost:8080 (konto `airflow` / `airflow`); DAG `pipeline` zapauzowany — przebieg przyciskiem **Trigger** (ok. 2 min, na końcu raport na `#dane`). Odpauzowanie dubluje nocny raport z `pipeline.yml`.
 4. Odoo (tylko do ingestu faktur): `cd /Users/p/Documents/dev/api-ingestion-lab && docker compose -f odoo/docker-compose.yml up -d` → http://localhost:8069 (`odoo/README.md`).
-5. Po pracy: `docker compose -p <projekt> stop` (n8n: `docker compose stop` w `n8n-runtime`) — dane i obrazy zostają.
+5. Po pracy: `docker compose stop` w `airflow/` i `docker compose -f odoo/docker-compose.yml stop` (n8n: `docker compose stop` w `n8n-runtime`) — dane i obrazy zostają.
 
 Odtworzenie danych po długiej przerwie (np. pół roku, `pipeline.yml` nie działał, tabele w sandboxie wygasły) — po kolei, z korzenia repo:
 1. Poświadczenia: `bq ls api-ingestion-lab-bq:dw_prod` działa? Jeśli nie — ADC od nowa wg `docs/konfiguracja.md` (`gcloud auth application-default login --impersonate-service-account`, osobny `CLOUDSDK_CONFIG`). WIF dla GitHub Actions nie wygasa.
@@ -81,7 +81,7 @@ Odtworzenie danych po długiej przerwie (np. pół roku, `pipeline.yml` nie dzia
   (`python <system>/ingest.py` nie widzi pakietu `common`).
 - `.github/workflows/pipeline.yml` — codzienny ingest wszystkich źródeł; poświadczenia przez Workload Identity Federation
   (pula `github`, dostawca `api-ingestion-lab` wpuszcza tylko to repo) → konto `ingest-runner`. Konfiguracja w `docs/konfiguracja.md`.
-- `airflow/` — Airflow lokalnie (`docker compose -p airflow`, osobno od n8n i Odoo): `docker-compose.yaml` z montowaniem repo i ADC, `dags/pipeline.py`; uruchomienie i porównanie z `pipeline.yml` w `airflow/README.md`.
+- `airflow/` — Airflow lokalnie (projekt compose `api-ingestion-lab-airflow` z `name:` w pliku, osobno od n8n i Odoo): `docker-compose.yaml` z montowaniem repo i ADC, `dags/pipeline.py`; uruchomienie i porównanie z `pipeline.yml` w `airflow/README.md`.
 - `slack/` — bot Slack w n8n (instancja z repo `n8n-runtime`) i alerty z GitHub Actions i Airflow: `alert.py` + `test_alert.py` (raport dnia i alarm pipeline przez Incoming Webhook), `workflow.json` (eksport bez identyfikatorów), `README.md` (konfiguracja i uruchomienie), `testy-odpowiedzi.md` (pytania, wzorce, wyniki przed i po zmianach promptu).
 - `docs/` — dokumenty przekrojowe: `konfiguracja.md` (wspólne środowisko GCP i WIF dla GitHub Actions), `orkiestracja.md` (porównanie wariantów orkiestracji i platform do uruchamiania ingestu), `warstwa-semantyczna.md` (dbt Semantic Layer a Apache Ossie). `uml-diagram.md` w korzeniu — diagram klas z kluczami łączącymi źródła i diagram sekwencji.
 - `pyproject.toml` + `uv.lock` — jedno środowisko dla wszystkich folderów (świadomie, bez osobnych projektów).

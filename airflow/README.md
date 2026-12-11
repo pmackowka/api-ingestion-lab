@@ -26,15 +26,15 @@ Wymaga Dockera z co najmniej 4 GB RAM (zalecane 8) i ADC repo z [`docs/konfigura
 cd airflow
 printf 'AIRFLOW_UID=%s\nFERNET_KEY=%s\n' "$(id -u)" "$(python3 -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" > .env
 mkdir -p dags logs plugins config
-docker compose -p airflow up airflow-init      # baza metadanych i konto airflow/airflow
-docker compose -p airflow up -d                # usługi w tle; interfejs: http://localhost:8080
-docker compose -p airflow exec airflow-worker airflow dags list-import-errors   # "No data found" = DAG wczytany
-docker compose -p airflow exec airflow-worker airflow tasks test pipeline nbp   # jedno zadanie poza harmonogramem
-docker compose -p airflow exec airflow-worker airflow dags test pipeline        # cały DAG w kolejności z grafu
-docker compose -p airflow down                 # zatrzymanie; -v usuwa też bazę metadanych
+docker compose up airflow-init      # baza metadanych i konto airflow/airflow
+docker compose up -d                # usługi w tle; interfejs: http://localhost:8080
+docker compose exec airflow-worker airflow dags list-import-errors   # "No data found" = DAG wczytany
+docker compose exec airflow-worker airflow tasks test pipeline nbp   # jedno zadanie poza harmonogramem
+docker compose exec airflow-worker airflow dags test pipeline        # cały DAG w kolejności z grafu
+docker compose down                 # zatrzymanie; -v usuwa też bazę metadanych
 ```
 
-Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głównego `.env`). Webhook Slacka: Variable `SLACK_WEBHOOK_URL` (adres z aplikacji „Dane pmdata” → Incoming Webhooks, ten sam co sekret w GitHub). `-p airflow` zawsze — osobny projekt compose, odizolowany od n8n i Odoo.
+Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głównego `.env`). Webhook Slacka: Variable `SLACK_WEBHOOK_URL` (adres z aplikacji „Dane pmdata” → Incoming Webhooks, ten sam co sekret w GitHub). Nazwa projektu `api-ingestion-lab-airflow` jest w pliku (`name:`), więc komendy bez `-p` — osobny projekt compose, odizolowany od n8n i Odoo.
 
 ## DAG `pipeline` a `pipeline.yml`
 

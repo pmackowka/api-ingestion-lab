@@ -11,7 +11,7 @@ Najpierw [„Wspólne środowisko”](../docs/konfiguracja.md#wspólne-środowis
 ```bash
 PROJECT=api-ingestion-lab-bq
 
-# 1. Odoo 20 + PostgreSQL 17 w osobnym projekcie compose (sieć i wolumeny odoo_*; inne kontenery nietknięte).
+# 1. Odoo 20 + PostgreSQL 17 w osobnym projekcie compose (sieć i wolumeny api-ingestion-lab-odoo_*; inne kontenery nietknięte).
 docker compose -f odoo/docker-compose.yml up -d
 
 # 2. Baza "lab": polska firma (plan kont l10n_pl, PLN), potem moduł Faktury (account).
@@ -30,7 +30,7 @@ uv run --env-file .env --env-file gcp.env python -m odoo.ingest --project $PROJE
 uv run pytest odoo
 
 # Usunięcie całego Odoo (tylko ten projekt compose):
-# docker compose -p odoo down -v
+# docker compose -f odoo/docker-compose.yml down -v
 ```
 
 ## Źródło

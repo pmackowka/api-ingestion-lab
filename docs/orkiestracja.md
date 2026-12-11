@@ -83,7 +83,7 @@ Airflow w tym repo działa lokalnie na Macu, bez płatnego Cloud Composer. Spraw
 | Wymaga | Docker z co najmniej 4 GB RAM (zalecane 8) | Docker albo Podman, `brew install astro` | tylko `uv` |
 | Podobieństwo do produkcji | wysokie: osobne usługi, Postgres | wysokie | niskie: jeden proces, SQLite |
 
-Dlaczego compose: czysty Airflow (ten sam co w Cloud Composer), osobne usługi jak na produkcji i osobny projekt compose (`docker compose -p airflow`), odizolowany od n8n i Odoo. Koszt: 7 kontenerów — przy 8 GB dla Dockera Odoo lepiej na ten czas zatrzymać.
+Dlaczego compose: czysty Airflow (ten sam co w Cloud Composer), osobne usługi jak na produkcji i osobny projekt compose (`name: api-ingestion-lab-airflow` w pliku), odizolowany od n8n i Odoo. Koszt: 7 kontenerów — przy 8 GB dla Dockera Odoo lepiej na ten czas zatrzymać.
 
 Źródła: [Running Airflow in Docker](https://airflow.apache.org/docs/apache-airflow/stable/howto/docker-compose/index.html), [instalacja i standalone](https://airflow.apache.org/docs/apache-airflow/stable/installation/index.html), [Astro CLI](https://www.astronomer.io/docs/astro/astro-architecture).
 
