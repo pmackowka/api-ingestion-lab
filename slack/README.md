@@ -1,6 +1,6 @@
 # slack — pytania o dane w Slacku (n8n lokalnie)
 
-Pytanie w języku naturalnym na kanale Slack → workflow n8n (instancja z repo `n8n-runtime`, Docker na Macu) → AI Agent pisze SQL na martach `dw_prod` → odpowiedź z liczbami w wątku. Osobno, bez n8n: raport dnia i alarm o nieudanym pipeline z `pipeline.yml` (sekcja „Alerty”). Jak biegnie jedno pytanie: [`uml-diagram.md`](../uml-diagram.md#diagram-sekwencji-uml-pytania-o-dane-w-slacku-n8n-lokalnie-polling).
+Pytanie w języku naturalnym na kanale Slack → workflow n8n (instancja z repo `n8n-runtime`, Docker na Macu) → AI Agent pisze SQL na martach `dw_prod` → odpowiedź z liczbami w wątku. Osobno, bez n8n: raport dnia i alarm o nieudanym pipeline z `pipeline.yml` (sekcja „Alerty”). Jak biegnie jedno pytanie: [`uml-diagram.md`](../docs/diagramy-uml.md#diagram-sekwencji-uml-pytania-o-dane-w-slacku-n8n-lokalnie-polling).
 
 ![Workflow n8n: Co minutę → Ustal oldest → Pobierz nowe wiadomości (Slack) → Filtruj nowe pytania → Opisy martów (BigQuery) → Agent danych z modelem OpenRouter i narzędziem Zapytanie do dw_prod → Odpowiedz w wątku (Slack)](../docs/img/n8n-slack-workflow.png)
 

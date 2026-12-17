@@ -6,6 +6,11 @@ Pytaj agenta AI w n8n na Slacku o dane z GA4, Search Console, CRM HubSpot i ERP 
 
 Łańcuch: ruch i wyszukiwanie (GA4, Search Console z artykułami z sitemapy) → lead w CRM → faktura w ERP → przychód w PLN, z kontekstem dnia (kurs NBP, pogoda, święta).
 
+Diagramy: [`uml-diagram.md`](uml-diagram.md) (sekwencja UML),
+[`bpmn-diagram.svg`](bpmn-diagram.svg) (proces, BPMN 2.0; źródło do otwarcia
+w [demo.bpmn.io](https://demo.bpmn.io): [`bpmn-diagram.bpmn`](bpmn-diagram.bpmn)).
+Poza UML: [schemat poglądowy Airflow](#schemat-poglądowy-airflow-lokalnie) na dole.
+
 Demo w 2,5 minuty: od sesji w GA4 do przychodu w PLN i pytania do bota na Slacku (GA4 i Search Console to prawdziwe dane, CRM i ERP syntetyczne, lektor AI, napisy po polsku; materiały do nagrania: [`docs/demo/`](docs/demo/README.md)).
 
 https://github.com/user-attachments/assets/27b6eea9-438b-4e82-8164-394edc486879
@@ -35,7 +40,7 @@ Przykładowy wiersz `fct_leads` (dane syntetyczne z konta testowego HubSpot i lo
 |---|---|--:|--:|--:|--:|--:|
 | 2026-08-10 | fb / organic | 1 | 8000 | 8000 | 9840 | 9840 |
 
-Faktura netto równa się kwocie wygranego deala po przeliczeniu kursem — pilnuje tego test [`assert_odoo_invoices_match_won_deals.sql`](model/tests/assert_odoo_invoices_match_won_deals.sql). Diagram klas z kluczami łączącymi źródła: [`uml-diagram.md`](uml-diagram.md).
+Faktura netto równa się kwocie wygranego deala po przeliczeniu kursem — pilnuje tego test [`assert_odoo_invoices_match_won_deals.sql`](model/tests/assert_odoo_invoices_match_won_deals.sql). Diagram klas z kluczami łączącymi źródła: [`docs/diagramy-uml.md`](docs/diagramy-uml.md).
 
 Opisy kolumn, testy, lineage i metryki każdego modelu: [dbt Docs](https://pmackowka.github.io/api-ingestion-lab/), np. [`fct_source_daily`](https://pmackowka.github.io/api-ingestion-lab/#/details/model.api_ingestion_lab.fct_source_daily/). Strona odświeża się po każdej zmianie w `model/` ([`dbt-docs.yml`](.github/workflows/dbt-docs.yml)).
 
@@ -87,7 +92,7 @@ Bronze ładują skrypty `<system>/ingest.py`; silver i gold buduje dbt w [`model
 | Silver | `model/models/intermediate/` | `int_` | widok | `dw_prod` (lokalnie `dw_dev`) | złączenia między źródłami i przeliczenia, których nie czyta raport | `int_deal_revenue` (deal → faktura → wpłaty) |
 | Gold | `model/models/marts/` | `dim_`, `fct_` | tabela | `dw_prod` (lokalnie `dw_dev`) | gwiazda Kimballa: wspólne wymiary i fakty dla raportów | `dim_date`, `fct_leads` |
 
-Materializacje: [`model/dbt_project.yml`](model/dbt_project.yml). Klucze łączące źródła i diagram klas: [`uml-diagram.md`](uml-diagram.md).
+Materializacje: [`model/dbt_project.yml`](model/dbt_project.yml). Klucze łączące źródła i diagram klas: [`docs/diagramy-uml.md`](docs/diagramy-uml.md).
 
 ## Jak dane trafiają do BigQuery
 
@@ -119,3 +124,50 @@ Dlaczego tutaj:
 4. Skala na to pozwala: największa tabela (NBP) ma ok. 8 tys. wierszy rocznie, uruchomienie trwa ok. 7 s.
 
 Ograniczenia: koszt rośnie z całą tabelą, nie z zakresem, a dwa równoległe uruchomienia nadpisałyby się nawzajem. Z billingiem: partycje miesięczne + `MERGE` albo nadpisanie partycji.
+
+## Schemat poglądowy: Airflow lokalnie
+
+Gdzie co leży, gdy DAG `pipeline` biegnie w Dockerze na Macu. Jak biegnie jedno zadanie: [`docs/diagramy-uml.md`](docs/diagramy-uml.md#diagram-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
+
+```mermaid
+flowchart LR
+    subgraph MAC["MacBook (host)"]
+        U(["Użytkownik: Cursor, terminal, przeglądarka"])
+        REPO["repo api-ingestion-lab<br/>ingesty, common/, model/, uv.lock"]
+        DAGS["airflow/dags/pipeline.py"]
+        LOGS["airflow/logs/"]
+        AENV["airflow/.env<br/>AIRFLOW_UID, FERNET_KEY"]
+        ADC["~/.config/gcloud-api-ingestion-lab/<br/>application_default_credentials.json"]
+    end
+    subgraph DOCKER["Docker: projekt compose airflow"]
+        API_SRV["airflow-apiserver<br/>localhost:8080"]
+        PROC["airflow-dag-processor"]
+        SCHED["airflow-scheduler"]
+        REDIS[("redis<br/>kolejka zadań")]
+        WORKER["airflow-worker<br/>BashOperator → uv run<br/>venv: /home/airflow/venv"]
+        PG[("postgres<br/>stan DAG-ów, Variables")]
+    end
+    subgraph EXT["Internet"]
+        IAM["Google IAM Credentials<br/>token ingest-runner"]
+        APIS["API źródeł<br/>NBP, Open-Meteo, GA4, Search Console, HubSpot…"]
+        BQ[("BigQuery<br/>raw_*")]
+    end
+    U -->|"zapis DAG-a"| DAGS
+    U -->|"interfejs, Variables"| API_SRV
+    DAGS -.->|"montowanie /opt/airflow/dags"| PROC
+    REPO -.->|"montowanie /opt/api-ingestion-lab"| WORKER
+    ADC -.->|"montowanie tylko do odczytu"| WORKER
+    AENV -.->|"env_file: klucz szyfrowania"| PG
+    WORKER -.->|"logi zadań"| LOGS
+    PROC --> PG
+    SCHED --> PG
+    SCHED --> REDIS
+    REDIS --> WORKER
+    WORKER --> PG
+    API_SRV --> PG
+    WORKER --> IAM
+    WORKER --> APIS
+    WORKER --> BQ
+```
+
+Linie przerywane to montowania plików z Maca do kontenerów (`volumes`, `env_file` w `airflow/docker-compose.yaml`), ciągłe — ruch sieciowy. Klucz Fernet trafia do wszystkich usług Airflow, a szyfruje Variables zapisywane w `postgres`.

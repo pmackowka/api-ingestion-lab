@@ -1,6 +1,6 @@
 # model — dbt na BigQuery
 
-Model lead-to-cash na tabelach `raw_*`: ruch z GA4 → lead w HubSpot → deal → faktura w Odoo → wpłata, z kontekstem dnia (pogoda, święta) i przeliczeniem walut (kurs NBP). Obok wyniki stron z Search Console z artykułem z sitemapy pmdata.pl. Warstwy i datasety: [`README.md`](../README.md#warstwy-danych), klucze łączące źródła i diagram klas: [`uml-diagram.md`](../uml-diagram.md).
+Model lead-to-cash na tabelach `raw_*`: ruch z GA4 → lead w HubSpot → deal → faktura w Odoo → wpłata, z kontekstem dnia (pogoda, święta) i przeliczeniem walut (kurs NBP). Obok wyniki stron z Search Console z artykułem z sitemapy pmdata.pl. Warstwy i datasety: [`README.md`](../README.md#warstwy-danych), klucze łączące źródła i diagram klas: [`docs/diagramy-uml.md`](../docs/diagramy-uml.md).
 
 ## Struktura
 
@@ -60,7 +60,7 @@ uv run --env-file ../gcp.env --group dbt dbt show --select fct_leads           #
 
 ## Warstwa semantyczna
 
-Metryki są zdefiniowane raz w [`_marts__models.yml`](models/marts/_marts__models.yml) (bloki oznaczone `# warstwa semantyczna`), a SQL do BigQuery generuje z nich MetricFlow. Porównanie z Apache Ossie: [`docs/warstwa-semantyczna.md`](../docs/warstwa-semantyczna.md), przepływ zapytania: [`uml-diagram.md`](../uml-diagram.md).
+Metryki są zdefiniowane raz w [`_marts__models.yml`](models/marts/_marts__models.yml) (bloki oznaczone `# warstwa semantyczna`), a SQL do BigQuery generuje z nich MetricFlow. Porównanie z Apache Ossie: [`docs/warstwa-semantyczna.md`](../docs/warstwa-semantyczna.md), przepływ zapytania: [`docs/diagramy-uml.md`](../docs/diagramy-uml.md#diagram-sekwencji-uml-model-semantyczny-dbt-metryki--sql--raport).
 
 | Element | Gdzie | Co znaczy |
 |---|---|---|
