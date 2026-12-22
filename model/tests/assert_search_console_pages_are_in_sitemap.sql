@@ -1,4 +1,4 @@
--- singular: w ostatnich 7 dniach danych Google wyświetla tylko adresy z sitemapy; inny wariant (http, bez końcowego /, stara ścieżka) oznacza brak przekierowania 301 albo stronę spoza sitemapy
+-- singular: w ostatnich 7 dniach danych Google wyświetla tylko adresy z sitemapy; inny wariant (bez końcowego /, stara ścieżka) oznacza brak przekierowania 301 albo stronę spoza sitemapy; http:// pominięte, bo przekierowuje 301, a Google bywa, że nadal je pokazuje
 with pages as (
     select * from {{ ref('stg_search_console__search_pages_daily') }}
 ),
@@ -18,4 +18,5 @@ from last_days
 left join {{ ref('stg_sitemap__pages') }} as sitemap
     using (page)
 where sitemap.page is null
+    and not starts_with(last_days.page, 'http://')
 group by last_days.page
