@@ -119,7 +119,7 @@ Każdy test ma w YAML jedną linię komentarza z typem.
 |---|---|---|
 | generic wbudowany | `_<warstwa>__models.yml` | `unique`, `not_null`, `relationships`, `accepted_values` |
 | generic z paczki | `_<warstwa>__models.yml` | `dbt_utils.equal_rowcount` (złączenie nie gubi ani nie mnoży wierszy), `dbt_utils.expression_is_true` |
-| singular | `tests/` | faktura = kwota deala przeliczona kursem faktury (± pół centa), wpłaty ≤ brutto, Google pokazuje tylko adresy z sitemapy |
+| singular | `tests/` | faktura = kwota deala przeliczona kursem faktury (± pół centa), wpłaty ≤ brutto, Google pokazuje tylko adresy z sitemapy (tylko ostrzeżenie) |
 | unit | `_<warstwa>__unit_tests.yml` | kurs z dnia przed fakturą, suma wpłat, flaga leada testowego |
 
 Unit testy wykonują się w BigQuery, więc w CI mają osobny job `dbt-unit-tests` z WIF ([`ci.yml`](../.github/workflows/ci.yml)). Unit test wymaga, żeby bezpośredni rodzice testowanego modelu istnieli w hurtowni ([dokumentacja dbt](https://docs.getdbt.com/docs/build/unit-tests)), więc CI najpierw buduje ich puste wersje (`dbt run --select "+test_type:unit" --empty`, `where false limit 0`) w osobnym datasecie `dw_ci` (target `ci`) — w `dw_dev` puste widoki nadpisałyby dane lokalne, a bez tego kroku nowa kolumna w `stg_*` przed lokalnym buildem wywracała CI. W `dbt build` unit test modelu biegnie przed jego budową, testy danych po niej; błąd pomija modele zależne (`SKIP`), a tabela z poprzedniego przebiegu zostaje.
