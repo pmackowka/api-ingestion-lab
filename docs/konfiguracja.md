@@ -49,6 +49,8 @@ echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/.config/gcloud-api-ingestion-lab/appl
 CLOUDSDK_CONFIG=~/.config/gcloud-api-ingestion-lab gcloud auth application-default print-access-token > /dev/null && echo "ADC OK"
 ```
 
+ID projektu z kroku 1 jest też wpisane na stałe: `model/profiles.yml` (3 targety), `.github/workflows/ci.yml` i `pipeline.yml` (`PROJECT`, `service_account`, a `workload_identity_provider` zawiera numer projektu) oraz `airflow/dags/pipeline.py` (`PROJECT`). Własne źródła: `--property` (GA4) i `--site` (Search Console) w `pipeline.yml` i `airflow/dags/pipeline.py`.
+
 Dlaczego osobny katalog: domyślne ADC (`~/.config/gcloud/application_default_credentials.json`) jest jedno na komputer, więc `gcloud auth application-default login` w dowolnym innym projekcie podmienia tożsamość i zakresy tego repo — ingest GA4 dostaje wtedy `403`. Biblioteki Google czytają najpierw `GOOGLE_APPLICATION_CREDENTIALS`, dlatego komendy lokalne uruchamiasz z `uv run --env-file gcp.env`. Osobny plik, a nie główny `.env`, bo ten trzyma tokeny HubSpot i Odoo, których ingesty Google i dbt nie potrzebują.
 
 Datasety powstają same przy pierwszym uruchomieniu, w lokalizacji `EU` (`LOCATION` w [`common/bigquery.py`](../common/bigquery.py)). Lokalizacji datasetu nie da się zmienić po utworzeniu — jeśli istnieje w innej, skrypt przerwie z błędem.
@@ -57,7 +59,7 @@ Dalej: sekcja „Konfiguracja” w README konkretnego folderu (kroki specyficzne
 
 ## GitHub Actions
 
-Workflow [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml) codziennie o 1:41 czasu polskiego uruchamia każde źródło z `--lookback-days 7` jako osobny job — HubSpot po generatorze leadów, pozostałe w macierzy; awaria jednego nie zatrzymuje pozostałych. Porównanie wariantów: [orkiestracja.md](orkiestracja.md).
+Workflow [`.github/workflows/pipeline.yml`](../.github/workflows/pipeline.yml) (harmonogram 1:41 czasu polskiego, obecnie wstrzymany) uruchamia każde źródło z `--lookback-days 7` jako osobny job — HubSpot po generatorze leadów, pozostałe w macierzy; awaria jednego nie zatrzymuje pozostałych. Porównanie wariantów: [orkiestracja.md](orkiestracja.md).
 
 Konfiguracja (raz, po [„Wspólnym środowisku”](#wspólne-środowisko)):
 
