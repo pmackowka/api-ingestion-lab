@@ -22,6 +22,11 @@ syntetyczne leady dostają źródło według proporcji źródeł z GA4 i wolumen
 
 ## Plan i stan
 
+**WSTRZYMANY od 2026-12-25 — to pauza, nie zamknięcie.** Repo zostaje publiczne i będzie rozbudowywane. Wyłączone celowo: workflowy `pipeline.yml`, `ci.yml` i `dbt-docs.yml`,
+alerty Dependabota, Issues, konto usługi `slack-reader`, workflow 030 w n8n, kontenery Airflow i Odoo. Puste albo brakujące tabele w BigQuery i wygasłe konto testowe HubSpot to oczekiwany skutek pauzy:
+nie naprawiaj ich i niczego nie włączaj bez prośby Piotra. „Przywróć projekt” = sekcja [„Przywrócenie”](#przywrócenie) od początku do końca. Praca nad kodem i dokumentacją nie wymaga przywracania;
+po pushu nic się nie uruchamia, więc `uv run mypy` i `uv run pytest` odpal lokalnie, a zmiana w `model/` trafi na dbt Docs dopiero po włączeniu `dbt-docs.yml`.
+
 Źródłem prawdy jest tabela „Połączenia” w `README.md` (etap ze statusem, system z folderem, dane i dostęp, mechanizm).
 Stan na 2026-12-11: etapy 1 (`nbp/`), 2 (`weather/`), 3 (`ga4/`, usługa 539646739), 4 (`search_console/`, `sc-domain:pmdata.pl`), 5 (`hubspot/`, konto testowe HubSpot: kontakty i deale), 6 (`odoo/`, Odoo 20 lokalnie w Dockerze: faktury i płatności), 7 (`model/`, dbt: staging → intermediate → marty), 8 (`holidays/`, Nager.Date v4: święta w Polsce → `is_holiday` w `dim_date`) 9 (`sitemap/`, sitemapa pmdata.pl + daty z JSON-LD stron) 10 (`airflow/`, Airflow 3.4 lokalnie w Dockerze: DAG `pipeline` = `pipeline.yml`) i 11 (`slack/`, n8n + Slack: AI Agent pisze SQL na martach `dw_prod`, model `openai/gpt-oss-120b` z OpenRouter; pytania o kanały i dni liczy z `fct_source_daily`; workflow wyłączony poza pokazem, wyniki w `slack/testy-odpowiedzi.md`) działają.
 Etap 7 ma `fct_leads`, `fct_traffic_daily`, `fct_payments` (wpłata po dniu wpłaty, metryka `received_amount`; suma zgodna z `fct_leads.paid_amount`) i `fct_source_daily` (dzień × źródło z zerami w dniach bez zdarzeń, bez leadów testowych; wygrane po dniu leada `won_*` i po dniu zamknięcia `closed_won_*` — te drugie w raporcie dnia; czyta go bot w Slacku i alerty) na wspólnych `dim_date` (z pogodą) i `dim_source`; faktury w EUR przelicza na PLN `int_invoices_converted_to_pln` (kurs NBP z ostatniego dnia notowań przed fakturą); `int_search_pages_with_articles` łączy `search_pages_daily` z sitemapą po adresie kanonicznym.
@@ -44,7 +49,7 @@ Sprzątanie po zakończeniu projektu (konto HubSpot jest tymczasowe) — przypom
 5. Airflow: `docker compose down -v --rmi all` z folderu `airflow/` (projekt `api-ingestion-lab-airflow`), usunięcie `airflow/.env` i katalogu ADC
    `~/.config/gcloud-api-ingestion-lab` (oraz `gcp.env`), gdy repo nie będzie już uruchamiane.
 6. Slack + n8n — tylko na wyraźną decyzję Piotra (decyzja 2026-12-02: zostaje do pokazu na żywo, kroki w `slack/README.md`): usunięcie workflowu 030 i credentiali „Slack lab bot”, „BigQuery slack-reader”, „OpenRouter account” w n8n, konta usługi `slack-reader`
-   (z wpisem `READER` w liście dostępu `dw_prod`), aplikacji „Dane pmdata” w Slacku (z Incoming Webhookiem) i klucza OpenRouter, sekretu `SLACK_WEBHOOK_URL` w GitHub, joba `alert` w `pipeline.yml` i zadania `alert` w `airflow/dags/pipeline.py`; rotacja klucza API n8n, który wyciekł do outputu sesji.
+   (z wpisem `READER` w liście dostępu `dw_prod`), aplikacji „Dane pmdata” w Slacku (z Incoming Webhookiem) i klucza OpenRouter, sekretu `SLACK_WEBHOOK_URL` w GitHub, joba `alert` w `pipeline.yml` i zadania `alert` w `airflow/dags/pipeline.py`.
 
 Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2026-12-01 — prowadź go krok po kroku, robi to pierwszy raz):
 - `docker compose stop` w folderze `airflow/` albo `docker compose -f odoo/docker-compose.yml stop` — zwalnia RAM, dane i obrazy zostają; `start` przywraca stan.
@@ -52,19 +57,44 @@ Docker Airflow i Odoo przed końcem projektu (zwolnienie dysku, decyzja Piotra 2
 - `down -v --rmi all` — usuwa też bazy: przy powrocie Variables `HUBSPOT_ACCESS_TOKEN` i `SLACK_WEBHOOK_URL` w Airflow i klucz API Odoo trzeba utworzyć od nowa (dane w BigQuery zostają).
 - Nigdy `docker system prune` ani komend na wszystkie kontenery — obok działa n8n (`n8n-runtime`).
 
-Powrót do projektu po przerwie (np. po miesiącu) — lokalne środowiska, wszystkie tylko na `127.0.0.1`:
-1. Docker Desktop włączony. Dane w BigQuery: sandbox kasuje tabele po 60 dniach, a GitHub wyłącza cron po 60 dniach bez aktywności w repo — wtedy `gh workflow run pipeline.yml` i sprawdzenie przebiegu (`gh run list --workflow pipeline.yml`).
+Lokalne środowiska (uruchamiane tylko, gdy potrzebne), wszystkie tylko na `127.0.0.1`:
+1. Docker Desktop włączony.
 2. n8n: `cd /Users/p/Documents/dev/n8n-runtime && docker compose up -d` → http://localhost:5678; workflow 030 (bot Slack) włącza **Publish**, wyłącza **Unpublish** — pełny przebieg pokazu w `slack/README.md` („Pokaz na żywo”).
 3. Airflow: `cd /Users/p/Documents/dev/api-ingestion-lab/airflow && docker compose up -d` → http://localhost:8080 (konto `airflow` / `airflow`); DAG `pipeline` zapauzowany — przebieg przyciskiem **Trigger** (ok. 2 min, na końcu raport na `#dane`). Odpauzowanie dubluje nocny raport z `pipeline.yml`.
 4. Odoo (tylko do ingestu faktur): `cd /Users/p/Documents/dev/api-ingestion-lab && docker compose -f odoo/docker-compose.yml up -d` → http://localhost:8069 (`odoo/README.md`).
 5. Po pracy: `docker compose stop` w `airflow/` i `docker compose -f odoo/docker-compose.yml stop` (n8n: `docker compose stop` w `n8n-runtime`) — dane i obrazy zostają.
 
-Odtworzenie danych po długiej przerwie (np. pół roku, `pipeline.yml` nie działał, tabele w sandboxie wygasły) — po kolei, z korzenia repo:
-1. Poświadczenia: `bq ls api-ingestion-lab-bq:dw_prod` działa? Jeśli nie — ADC od nowa wg `docs/konfiguracja.md` (`gcloud auth application-default login --impersonate-service-account`, osobny `CLOUDSDK_CONFIG`). WIF dla GitHub Actions nie wygasa.
-2. Źródła z oknem dat, backfill `--start 2025-01-01` (`uv run --env-file gcp.env python -m <system>.ingest --project api-ingestion-lab-bq --start 2025-01-01`): `nbp`, `weather`, `holidays`, `ga4` (+ `--property 539646739`), `search_console` (+ `--site sc-domain:pmdata.pl`; Search Console trzyma tylko 16 miesięcy, starsze dni przepadają). Migawka bez `--start`: `sitemap`.
-3. HubSpot: konto testowe wygasa po 90 dniach bez wywołań API. Żyje → `hubspot.ingest`; wygasło → nowe konto, token i sekret wg `hubspot/README.md` (kroki 4–7; token wpisuje Piotr), potem `hubspot.generate --start 2025-01-01` i `hubspot.ingest` (generator czyta `raw_ga4`, więc po kroku 2).
-4. Odoo: `docker compose -f odoo/docker-compose.yml up -d`, potem `odoo.ingest`; bez wolumenu (po `down -v`) — inicjalizacja, klucz API i `odoo.generate --start 2025-01-01` wg `odoo/README.md`.
-5. Marty: `gh workflow enable pipeline.yml` (GitHub wyłącza cron po 60 dniach bez aktywności w repo), `gh workflow run pipeline.yml`, potem `gh run list --workflow pipeline.yml`; na końcu raport na `#dane`. Lokalnie `dw_dev`: `cd model && uv run --env-file ../gcp.env --group dbt dbt build`.
+## Przywrócenie
+
+Kolejność ma znaczenie: harmonogram włączasz na końcu, bo przebieg na pustych tabelach pada i wysyła mail. Komendy z korzenia repo. Ingesty są idempotentne, więc krok można powtórzyć.
+Terminy: `raw_odoo` wygasa 2027-01-18, pozostałe główne tabele 2027-02-23, konto testowe HubSpot ok. 2027-03-25 (90 dni bez wywołań API).
+
+1. **Kod:** `uv sync --frozen && uv run mypy && uv run pytest` → bez błędów (2026-12-25: 49 testów).
+2. **Poświadczenia GCP:** `CLOUDSDK_CONFIG=~/.config/gcloud-api-ingestion-lab gcloud auth application-default print-access-token > /dev/null && echo OK`.
+   Błąd → Piotr loguje się wg kroku 7 w `docs/konfiguracja.md` (przeglądarka). WIF dla GitHub Actions nie wymaga odnowienia.
+3. **Źródła bez tokenów, pełny zakres** (sprawdzone 2026-12-25 na osobnym datasecie, każde poniżej 1,5 minuty; można równolegle):
+   ```bash
+   uv run --env-file gcp.env python -m nbp.ingest --project api-ingestion-lab-bq --start 2025-01-01                                   # 16 251 wierszy
+   uv run --env-file gcp.env python -m weather.ingest --project api-ingestion-lab-bq --start 2025-01-01                               # 3 620
+   uv run --env-file gcp.env python -m holidays.ingest --project api-ingestion-lab-bq --start 2025-01-01                              # 28
+   uv run --env-file gcp.env python -m ga4.ingest --project api-ingestion-lab-bq --start 2025-01-01 --property 539646739              # 224 i 57
+   uv run --env-file gcp.env python -m search_console.ingest --project api-ingestion-lab-bq --start 2025-01-01 --site sc-domain:pmdata.pl  # 466 i 1 141
+   uv run --env-file gcp.env python -m sitemap.ingest --project api-ingestion-lab-bq --lookback-days 7                 # 145
+   ```
+   Liczby to stan z 2026-12-25; później mają być większe, poza Search Console (API trzyma 16 miesięcy, starsze dni przepadają).
+4. **HubSpot** (po kroku 3, generator czyta `raw_ga4`): `uv run --env-file .env --env-file gcp.env python -m hubspot.generate --project api-ingestion-lab-bq --start 2025-01-01`,
+   potem `hubspot.ingest` z `--lookback-days 7`. Błąd 401 albo wygasłe konto → Piotr zakłada nowe konto testowe i wpisuje token do `.env` i sekretu GitHub (`hubspot/README.md`, kroki 1–6).
+   Przybędzie leadów: pełny backfill GA4 dodaje 14 wierszy zdarzenia `chat_open` od 2026-09-09, których nie było w `raw_ga4` przed pauzą. Liczby w README, filmie i `slack/testy-odpowiedzi.md` są sprzed tej zmiany.
+5. **Odoo** (po kroku 4, faktury powstają z wygranych deali): `docker compose -f odoo/docker-compose.yml up -d`, potem z obydwoma `--env-file` jak wyżej `odoo.generate --start 2025-01-01` i `odoo.ingest --lookback-days 7`.
+   Bez wolumenu (po `down -v`) najpierw kroki 2–3 z `odoo/README.md`; klucz API wpisuje Piotr.
+6. **Model:** `cd model && uv run --env-file ../gcp.env --group dbt dbt deps && uv run --env-file ../gcp.env --group dbt dbt build` → bez błędów (158 testów i modeli 2026-12-23), zapis do `dw_dev`.
+7. **Workflowy:** `gh workflow enable ci.yml && gh workflow enable dbt-docs.yml && gh workflow enable pipeline.yml && gh workflow run pipeline.yml`, potem `gh run list --workflow pipeline.yml`
+   → `success` i raport na `#dane`. Brak raportu → nowy Incoming Webhook i sekret `SLACK_WEBHOOK_URL` (`slack/README.md`, „Alerty”). Od tej chwili działa harmonogram i maile o awariach.
+8. **Reszta, jeśli potrzebna:** alerty Dependabota `gh api -X PUT repos/pmackowka/api-ingestion-lab/vulnerability-alerts`; Issues `gh repo edit --enable-issues`;
+   bot: `gcloud iam service-accounts enable slack-reader@api-ingestion-lab-bq.iam.gserviceaccount.com --project=api-ingestion-lab-bq` i `slack/README.md` („Pokaz na żywo”).
+9. **Dokumentacja:** usuń akapit „WSTRZYMANY” wyżej i zdania o wstrzymanym harmonogramie w `README.md`, `docs/konfiguracja.md` i `slack/README.md`.
+
+Ponowna pauza: `gh workflow disable` dla trzech workflowów i `gcloud iam service-accounts disable` dla `slack-reader`.
 
 ## Struktura
 
