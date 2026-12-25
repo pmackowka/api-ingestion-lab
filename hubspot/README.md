@@ -45,7 +45,7 @@ HubSpot CRM API w wersji `2026-09` (ścieżki `/crm/objects/2026-09/...`), token
 | Zachowanie | Co robi kod |
 |---|---|
 | nowych „legacy private apps” nie da się utworzyć | aplikacja jako projekt w `hubspot/app/`, token z instalacji w koncie testowym |
-| konto testowe wygasa po 90 dniach bez wywołań API | codzienny `pipeline.yml` je podtrzymuje |
+| konto testowe wygasa po 90 dniach bez wywołań API | podtrzymuje je każdy przebieg `pipeline.yml`; po dłuższej przerwie potrzebne jest nowe konto |
 | `hs_analytics_source` tylko do odczytu (liczy go skrypt HubSpota na stronie) | własne właściwości `lead_source`, `lead_event`, `lead_date`; 409 przy ponownym tworzeniu = już są |
 | batch: maks. 100 rekordów; `batch/upsert` z `idProperty: email` | paczki po 100, e-mail deterministyczny → bez duplikatów |
 | lista: maks. 100 na stronę, kursor `paging.next.after` | pętla do braku `paging` |

@@ -50,7 +50,7 @@ Jednorazowo, przed pierwszym uruchomieniem:
 
 Workflow zostaje w n8n wyłączony, z podpiętymi credentialami. Przed pokazem:
 
-1. Sprawdź, czy marty mają świeże dane: `pipeline.yml` przepisuje je co noc, a w sandboxie BigQuery tabele wygasają po 60 dniach od zapisu. W repozytorium publicznym GitHub wyłącza zaplanowane workflowy po 60 dniach bez aktywności w repo ([dokumentacja](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)) — wtedy uruchom `pipeline.yml` ręcznie (`workflow_dispatch`).
+1. Sprawdź, czy marty mają świeże dane: przepisuje je `pipeline.yml`, a w sandboxie BigQuery tabele wygasają po 60 dniach od zapisu. Harmonogram jest wstrzymany, więc włącz workflow i uruchom go ręcznie (`gh workflow enable pipeline.yml && gh workflow run pipeline.yml`), a po pokazie wyłącz (`gh workflow disable pipeline.yml`). Konto usługi bota też jest wyłączone: `gcloud iam service-accounts enable slack-reader@api-ingestion-lab-bq.iam.gserviceaccount.com --project=api-ingestion-lab-bq`.
 2. Uruchom Docker Desktop i n8n: w repo `n8n-runtime` `docker compose up -d`, edytor na `http://localhost:5678`.
 3. Włącz workflow (**Publish**) i odczekaj minutę: pierwszy przebieg odpowiada na pytania zadane od ostatniej publikacji i przesuwa znacznik ostatniej wiadomości w static data — od tej chwili każde pytanie dostaje jedną odpowiedź.
 4. Zadaj na kanale `#dane` pytanie z [`testy-odpowiedzi.md`](testy-odpowiedzi.md), np. „Który kanał ma najlepszą konwersję sesji na leady?”, i pokaż wątek z odpowiedzią oraz przebieg w zakładce **Executions**.

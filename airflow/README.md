@@ -1,6 +1,6 @@
 # airflow — orkiestracja w Airflow lokalnie (Docker na Macu)
 
-DAG `pipeline` robi to samo co [`pipeline.yml`](../.github/workflows/pipeline.yml) w GitHub Actions: 6 ingestów → generator HubSpot → ingest HubSpot → `dbt build` → `dbt source freshness` → raport dnia albo alarm na Slacku ([`slack/alert.py`](../slack/alert.py)). Wariant do nauki orkiestracji bez płatnego Cloud Composer; dlaczego oficjalny `docker-compose.yaml`, a nie Astro CLI czy `airflow standalone` — [`docs/orkiestracja.md`](../docs/orkiestracja.md#airflow-lokalnie--jak-uruchomić). Gdzie co leży i jak biegnie jedno zadanie: [schemat poglądowy](../README.md#schemat-poglądowy-airflow-lokalnie) i [diagram sekwencji](../docs/diagramy-uml.md#diagram-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
+DAG `pipeline` robi to samo co [`pipeline.yml`](../.github/workflows/pipeline.yml) w GitHub Actions: 6 ingestów → generator HubSpot → ingest HubSpot → `dbt build` → `dbt source freshness` → raport dnia albo alarm na Slacku ([`slack/alert.py`](../slack/alert.py)). Wariant orkiestracji bez płatnego Cloud Composer; dlaczego oficjalny `docker-compose.yaml`, a nie Astro CLI czy `airflow standalone` — [`docs/orkiestracja.md`](../docs/orkiestracja.md#airflow-lokalnie--jak-uruchomić). Gdzie co leży i jak biegnie jedno zadanie: [schemat poglądowy](../README.md#schemat-poglądowy-airflow-lokalnie) i [diagram sekwencji](../docs/diagramy-uml.md#diagram-sekwencji-uml-airflow-lokalnie-macbook--docker--api--bigquery).
 
 ![DAG pipeline w widoku Graph: uv_sync → 6 ingestów → generate_leads → hubspot → dbt_build → dbt_source_freshness, alert i watcher za wszystkimi zadaniami](../docs/img/airflow-pipeline-graph.png)
 
@@ -68,4 +68,4 @@ Token HubSpot: Admin → Variables → `HUBSPOT_ACCESS_TOKEN` (wartość z głó
 - Venv zadań żyje w kontenerze — po `docker compose up` z odtworzeniem kontenera pierwsze zadanie instaluje zależności od nowa.
 - Repo z głównym `.env` (tokeny HubSpot i Odoo) jest widoczne w kontenerze jako plik; do zmiennych środowiskowych trafia tylko Variable z tokenem HubSpot.
 - `dbt_source_freshness` uruchamia się także wtedy, gdy `dbt_build` nie ruszył (`upstream_failed`); w GitHub Actions cały job `dbt` byłby wtedy pominięty.
-- Tylko lokalnie: harmonogram działa, gdy Mac i Docker są włączone, a DAG odpauzowany. Nocny przebieg produkcyjny nadal robi `pipeline.yml` — przy odpauzowanym DAG-u na `#dane` przychodzą dwa raporty, a link w alarmie z Airflow (`localhost:8080`) otwiera się tylko na Macu.
+- Tylko lokalnie: harmonogram działa, gdy Mac i Docker są włączone, a DAG odpauzowany. Gdy działa też harmonogram `pipeline.yml`, przy odpauzowanym DAG-u na `#dane` przychodzą dwa raporty. Link w alarmie z Airflow (`localhost:8080`) otwiera się tylko na Macu.

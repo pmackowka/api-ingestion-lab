@@ -4,6 +4,8 @@
 
 Pytaj agenta AI w n8n na Slacku o dane z GA4, Search Console, CRM HubSpot i ERP Odoo; dostawaj codzienny raport na Slacku i alarm, gdy pipeline się wysypie. Pipeline'y w Pythonie ładują 7 API (GA4, Search Console, HubSpot, Odoo, NBP, Open-Meteo, Nager.Date) i sitemapę do BigQuery, dbt buduje model lead-to-cash jako gwiazdę Kimballa, MetricFlow liczy z niego metryki zdefiniowane raz w YAML, a całość uruchamia GitHub Actions albo Airflow, do wyboru.
 
+Harmonogram jest wstrzymany; pipeline uruchamia się na żądanie. Działanie pokazują film i zrzuty niżej.
+
 Łańcuch: ruch i wyszukiwanie (GA4, Search Console z artykułami z sitemapy) → lead w CRM → faktura w ERP → przychód w PLN, z kontekstem dnia (kurs NBP, pogoda, święta).
 
 Diagramy: [`uml-diagram.md`](uml-diagram.md) (sekwencja UML),
@@ -42,16 +44,14 @@ Przykładowy wiersz `fct_leads` (dane syntetyczne z konta testowego HubSpot i lo
 
 Faktura netto równa się kwocie wygranego deala po przeliczeniu kursem — pilnuje tego test [`assert_odoo_invoices_match_won_deals.sql`](model/tests/assert_odoo_invoices_match_won_deals.sql). Diagram klas z kluczami łączącymi źródła: [`docs/diagramy-uml.md`](docs/diagramy-uml.md).
 
-Opisy kolumn, testy, lineage i metryki każdego modelu: [dbt Docs](https://pmackowka.github.io/api-ingestion-lab/), np. [`fct_source_daily`](https://pmackowka.github.io/api-ingestion-lab/#/details/model.api_ingestion_lab.fct_source_daily/). Strona odświeża się po każdej zmianie w `model/` ([`dbt-docs.yml`](.github/workflows/dbt-docs.yml)).
+Opisy kolumn, testy, lineage i metryki każdego modelu: [dbt Docs](https://pmackowka.github.io/api-ingestion-lab/), np. [`fct_source_daily`](https://pmackowka.github.io/api-ingestion-lab/#/details/model.api_ingestion_lab.fct_source_daily/). Stronę buduje [`dbt-docs.yml`](.github/workflows/dbt-docs.yml).
 
 ## Uruchomienie
 
-[![CI](https://github.com/pmackowka/api-ingestion-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/pmackowka/api-ingestion-lab/actions/workflows/ci.yml)
-
 ```bash
 uv sync --frozen   # zależności z uv.lock
-uv run mypy        # kontrola typów kodu źródeł, to samo co CI
-uv run pytest      # testy bez sieci i GCP, to samo co CI
+uv run mypy        # kontrola typów kodu źródeł, to samo co w ci.yml
+uv run pytest      # testy bez sieci i GCP, to samo co w ci.yml
 ```
 
 Pierwszy ingest do BigQuery: [`nbp/README.md`](nbp/README.md#konfiguracja).
@@ -79,7 +79,7 @@ Każdy folder ma własny README z konfiguracją krok po kroku.
 - *prawdziwe (API otwarte)* — produkcyjne dane bez klucza; Open-Meteo i Nager.Date za darmo tylko do użytku niekomercyjnego.
 - *prawdziwe (własna usługa)* — ruch z pmdata.pl; strona nie jest sklepem, więc „konwersją” jest kontakt.
 - *syntetyczne (darmowe konto testowe)* — prawdziwe API HubSpot na [koncie testowym dewelopera](https://developers.hubspot.com/docs/getting-started/account-types); dane wgrywa nasz skrypt.
-- *syntetyczne (open source lokalnie)* — Odoo z fakturami wystawianymi przez nasz skrypt; SAP i polskie ERP nie mają darmowego środowiska z API, a Odoo daje te same typy danych i PostgreSQL do ćwiczenia CDC.
+- *syntetyczne (open source lokalnie)* — Odoo z fakturami wystawianymi przez nasz skrypt; SAP i polskie ERP nie mają darmowego środowiska z API, a Odoo daje te same typy danych i PostgreSQL, z którego da się czytać przez CDC.
 
 ## Warstwy danych
 
