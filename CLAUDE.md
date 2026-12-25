@@ -105,9 +105,9 @@ Zmiana zależności → commit razem z `uv.lock` (CI leci na `--frozen`).
 ## Środowisko GCP
 
 - Projekt: `api-ingestion-lab-bq`, **sandbox BigQuery bez billingu**. Konsekwencje:
-  - brak DML (`MERGE`, `INSERT`, `UPDATE`, `DELETE`) — idempotencję robimy query jobem z tabelą
-    docelową i `WRITE_TRUNCATE_DATA` (`common/bigquery.py`, `replace_date_range`, używany przez wszystkie źródła);
-  - tabele wygasają po 60 dniach — po wygaśnięciu ingest uruchamia się ponownie z pełnym zakresem.
+  - brak DML (`MERGE`, `INSERT`, `UPDATE`, `DELETE`) — idempotencję robimy, przepisując tabelę
+    docelową przez `CREATE OR REPLACE TABLE … AS SELECT` (`common/bigquery.py`);
+  - tabele wygasają 60 dni od utworzenia; odnawia je tylko `CREATE OR REPLACE TABLE`, nie `WRITE_TRUNCATE*` (sprawdzone 2026-12-25) — po wygaśnięciu ingest uruchamia się ponownie z pełnym zakresem.
 - Poświadczenia: ADC z podszywaniem się pod konto usługi `ingest-runner` (bez pliku z kluczem), zakresy
   `cloud-platform` + `analytics.readonly` + `webmasters.readonly`; konfiguracja w `docs/konfiguracja.md`.
   Konto usługi ma w projekcie tylko `bigquery.dataEditor`, `bigquery.jobUser` i `bigquery.readSessionUser` (dbt v2), w GA4 rolę Widz, w Search Console uprawnienie Ograniczone.

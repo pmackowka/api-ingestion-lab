@@ -23,7 +23,7 @@ sequenceDiagram
         Note over I: strona krótsza niż rowLimit → koniec raportu
         I->>I: to_rows: keys → kolumny wymiarów
         I->>BQ: load do _staging_{tabela} (WRITE_TRUNCATE)
-        I->>BQ: zapytanie: tabela bez [start, end] + staging → {tabela} (WRITE_TRUNCATE_DATA)
+        I->>BQ: zapytanie: tabela bez [start, end] + staging → {tabela} (CREATE OR REPLACE TABLE)
     end
 ```
 

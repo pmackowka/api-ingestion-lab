@@ -84,7 +84,7 @@ Od 2026-01-02 tabela ma 32 waluty zamiast 33 (ostatni kurs `BGN`: 2025-12-31).
                                 │ 02.01.2025 … 09.11  (z tabeli)   │
                                 │ 10.11 … 17.11       (ze stagingu)│
                                 └────────────────┬─────────────────┘
-                                                 │ WRITE_TRUNCATE_DATA
+                                                 │ CREATE OR REPLACE TABLE
                                                  ▼
                                 exchange_rates_a (po) — zapisana od nowa w całości:
                                 historia skopiowana bez zmian, 10–17.11 wymienione

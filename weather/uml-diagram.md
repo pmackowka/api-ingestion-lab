@@ -20,7 +20,7 @@ sequenceDiagram
     API-->>I: dane kolumnowe na lokalizację (null dla dni jeszcze niepoliczonych)
     I->>I: to_rows: lokalizacja × dzień, kontrola liczby lokalizacji
     I->>BQ: load do _staging_daily_weather (WRITE_TRUNCATE)
-    I->>BQ: zapytanie: tabela bez [start, end] + staging → daily_weather (WRITE_TRUNCATE_DATA)
+    I->>BQ: zapytanie: tabela bez [start, end] + staging → daily_weather (CREATE OR REPLACE TABLE)
 ```
 
 | Krok | Po co |

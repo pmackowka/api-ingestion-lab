@@ -57,4 +57,4 @@ Ingest robi 1 + 1 + 59 zapytań — bez ponowień i równoległości, bo źród�
 | `date_published`, `date_modified` | TIMESTAMP | daty z JSON-LD; `NULL` dla stron bez artykułu |
 | `loaded_at` | TIMESTAMP | czas zapisu (UTC) |
 
-Strategia: pełne przeładowanie (`replace_table` w [`common/bigquery.py`](../common/bigquery.py), `WRITE_TRUNCATE`), bo adresy znikają ze strony, a cała sitemapa to kilkadziesiąt wierszy — podmiana zakresu dat nie ma tu klucza czasu. Porównanie strategii: [główne README](../README.md#strategie-ładowania).
+Strategia: pełne przeładowanie (`replace_table` w [`common/bigquery.py`](../common/bigquery.py), `CREATE OR REPLACE TABLE`), bo adresy znikają ze strony, a cała sitemapa to kilkadziesiąt wierszy — podmiana zakresu dat nie ma tu klucza czasu. Porównanie strategii: [główne README](../README.md#strategie-ładowania).

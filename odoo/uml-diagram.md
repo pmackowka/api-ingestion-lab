@@ -30,7 +30,7 @@ sequenceDiagram
         O-->>I: rekordy
     end
     Note over I: strona krótsza niż limit → koniec
-    I->>BQ: raw_odoo.invoices, raw_odoo.payments (WRITE_TRUNCATE, pełna migawka)
+    I->>BQ: raw_odoo.invoices, raw_odoo.payments (CREATE OR REPLACE TABLE, pełna migawka)
 ```
 
 | Krok | Po co |

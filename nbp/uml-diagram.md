@@ -25,7 +25,7 @@ sequenceDiagram
     I->>I: to_rows: jeden wiersz na dzień × walutę
     Note over I: pusty zakres (sam weekend) → koniec bez zapisu
     I->>BQ: load do _staging_exchange_rates_a (WRITE_TRUNCATE)
-    I->>BQ: zapytanie: tabela bez [start, end] + staging → exchange_rates_a (WRITE_TRUNCATE_DATA)
+    I->>BQ: zapytanie: tabela bez [start, end] + staging → exchange_rates_a (CREATE OR REPLACE TABLE)
 ```
 
 | Krok | Po co |

@@ -23,7 +23,7 @@ sequenceDiagram
         Note over I: offset ≥ rowCount → koniec raportu, pusty raport → bez zapisu
         I->>I: to_rows: dimensionValues + metricValues → kolumny
         I->>BQ: load do _staging_{tabela} (WRITE_TRUNCATE)
-        I->>BQ: zapytanie: tabela bez [start, end] + staging → {tabela} (WRITE_TRUNCATE_DATA)
+        I->>BQ: zapytanie: tabela bez [start, end] + staging → {tabela} (CREATE OR REPLACE TABLE)
     end
 ```
 

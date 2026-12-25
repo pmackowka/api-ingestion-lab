@@ -1,6 +1,9 @@
-"""Wspólny zapis do BigQuery: podmiana zakresu dat w tabeli docelowej."""
+"""Wspólny zapis do BigQuery: podmiana zakresu dat albo całej tabeli docelowej."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
+from uuid import uuid4
 
 from google.cloud import bigquery
 
@@ -22,6 +25,24 @@ def _client_with_dataset(project: str, dataset: str) -> bigquery.Client:
     return client
 
 
+@contextmanager
+def _staging_table(
+    client: bigquery.Client, rows: list[dict], *, target: str, schema: list[bigquery.SchemaField]
+) -> Iterator[str]:
+    """Tabela pomocnicza z `rows` o nazwie unikalnej dla uruchomienia, usuwana po zapisie."""
+    dataset, table = target.rsplit(".", 1)
+    staging = f"{dataset}._staging_{table}_{uuid4().hex}"
+    load_config = bigquery.LoadJobConfig(
+        schema=schema,
+        write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
+    )
+    try:
+        client.load_table_from_json(rows, staging, job_config=load_config).result()
+        yield staging
+    finally:
+        client.delete_table(staging, not_found_ok=True)
+
+
 def replace_table(
     rows: list[dict],
     *,
@@ -32,11 +53,9 @@ def replace_table(
 ) -> None:
     """Pełne przeładowanie: tabela po zapisie zawiera dokładnie `rows` — migawkę źródła z tej chwili."""
     client = _client_with_dataset(project, dataset)
-    load_config = bigquery.LoadJobConfig(
-        schema=schema,
-        write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
-    )
-    client.load_table_from_json(rows, f"{project}.{dataset}.{table}", job_config=load_config).result()
+    target = f"{project}.{dataset}.{table}"
+    with _staging_table(client, rows, target=target, schema=schema) as staging:
+        client.query(f"CREATE OR REPLACE TABLE `{target}` AS SELECT * FROM `{staging}`").result()
 
 
 def replace_date_range(
@@ -50,30 +69,27 @@ def replace_date_range(
     start: date,
     end: date,
 ) -> None:
-    """Zapisuje wiersze tak, żeby zakres [start, end] w tabeli docelowej został podmieniony w całości."""
+    """Podmienia w tabeli docelowej cały zakres [start, end]; puste `rows` nie usuwają danych, tylko odnawiają tabelę."""
     client = _client_with_dataset(project, dataset)
     target = f"{project}.{dataset}.{table}"
-    staging = f"{project}.{dataset}._staging_{table}"
     client.create_table(bigquery.Table(target, schema=schema), exists_ok=True)
 
-    load_config = bigquery.LoadJobConfig(
-        schema=schema,
-        write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
-    )
-    client.load_table_from_json(rows, staging, job_config=load_config).result()
+    if not rows:
+        client.query(f"CREATE OR REPLACE TABLE `{target}` AS SELECT * FROM `{target}`").result()
+        return
 
-    rewrite_sql = f"""
-        SELECT * FROM `{target}`
-        WHERE {date_column} NOT BETWEEN @start AND @end
-        UNION ALL
-        SELECT * FROM `{staging}`
-    """
     query_config = bigquery.QueryJobConfig(
-        destination=target,
-        write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE_DATA,
         query_parameters=[
             bigquery.ScalarQueryParameter("start", "DATE", start),
             bigquery.ScalarQueryParameter("end", "DATE", end),
         ],
     )
-    client.query(rewrite_sql, job_config=query_config).result()
+    with _staging_table(client, rows, target=target, schema=schema) as staging:
+        rewrite_sql = f"""
+            CREATE OR REPLACE TABLE `{target}` AS
+            SELECT * FROM `{target}`
+            WHERE {date_column} NOT BETWEEN @start AND @end
+            UNION ALL
+            SELECT * FROM `{staging}`
+        """
+        client.query(rewrite_sql, job_config=query_config).result()

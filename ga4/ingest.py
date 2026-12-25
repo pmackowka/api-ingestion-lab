@@ -121,9 +121,6 @@ def main() -> None:
     ]
     for table, schema, body, columns in reports:
         rows = to_rows(fetch_report(session, args.property, body), columns, args.property, loaded_at)
-        if not rows:
-            print(f"{table}: brak wierszy w {args.start}..{args.end} — pomijam")
-            continue
         replace_date_range(
             rows,
             project=args.project,

@@ -126,6 +126,6 @@ Unit testy wykonują się w BigQuery, więc w CI mają osobny job `dbt-unit-test
 
 ## Ograniczenia
 
-- `raw_odoo` ładuje się tylko lokalnie (`odoo.ingest`), poza `pipeline.yml` — w sandboxie wygasa po 60 dniach bez przeładowania.
+- `raw_odoo` ładuje się tylko lokalnie (`odoo.ingest`), poza `pipeline.yml` — w sandboxie wygasa po 60 dniach od ostatniego uruchomienia `odoo.ingest`.
 - Job `dbt` czeka na wszystkie ingesty (`needs: [ingest, hubspot]`): awaria jednego źródła wstrzymuje cały build tego dnia.
 - Sitemapa to migawka (SCD 1): dzisiejszy tytuł i data zmiany artykułu trafiają też do wcześniejszych dni. Historia zmian wymagałaby `dbt snapshot`, który aktualizuje wiersze (DML) — sandbox go odrzuca.

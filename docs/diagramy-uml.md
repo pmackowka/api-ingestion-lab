@@ -200,7 +200,7 @@ sequenceDiagram
     I->>API: runReport (7 dni)
     API-->>I: wiersze dzień × source × medium
     I->>S: load ostatnich 7 dni (WRITE_TRUNCATE)
-    I->>R: tabela bez 7 dni + schowek (WRITE_TRUNCATE_DATA)
+    I->>R: tabela bez 7 dni + schowek (CREATE OR REPLACE TABLE)
     Note over S: schowek tylko dla ingestu — dbt go nie czyta
     GH->>D: job dbt po ingeście (needs: ingest)
     D->>STG: widok na raw_ga4.traffic_daily: nazwy, typy, strefa czasowa

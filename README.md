@@ -106,9 +106,9 @@ Strategia mówi, co zrobić z wierszami już obecnymi w tabeli. Musi być **idem
 
 | Strategia | Mechanizm w BigQuery | Idempotentna | Koszt uruchomienia | Sandbox BigQuery (60 dni) | Kiedy | Gdzie w tym repo |
 |---|---|---|---|---|---|---|
-| Pełne przeładowanie | load całej historii, `WRITE_TRUNCATE` | tak | całe źródło | działa | małe tabele, słowniki, źródło usuwa rekordy | `hubspot/`, `odoo/`, `sitemap/` (`replace_table`); marty dbt (`materialized: table`) |
+| Pełne przeładowanie | load całej historii do stagingu, `CREATE OR REPLACE TABLE` | tak | całe źródło | działa | małe tabele, słowniki, źródło usuwa rekordy | `hubspot/`, `odoo/`, `sitemap/` (`replace_table`); marty dbt (`materialized: table`) |
 | Append | load, `WRITE_APPEND` | **nie** | nowe dane | działa | niezmienne zdarzenia + deduplikacja niżej (`QUALIFY ROW_NUMBER()` w dbt) | — |
-| Przepisanie z podmianą zakresu | `SELECT` spoza zakresu `UNION ALL` staging, `WRITE_TRUNCATE_DATA` | tak | cała tabela | działa | małe tabele bez dostępu do DML | `nbp/`, `weather/`, `ga4/`, `search_console/`, `holidays/` (`replace_date_range`) |
+| Przepisanie z podmianą zakresu | `CREATE OR REPLACE TABLE` z `SELECT` spoza zakresu `UNION ALL` staging | tak | cała tabela | działa | małe tabele bez dostępu do DML | `nbp/`, `weather/`, `ga4/`, `search_console/`, `holidays/` (`replace_date_range`) |
 | Nadpisanie partycji | job do `tabela$YYYYMMDD`, `WRITE_TRUNCATE`; dbt: `insert_overwrite` | tak | nadpisane partycje | działa, z pułapką (niżej) | dane dzienne poprawiane wstecz | — |
 | `MERGE` | staging + `MERGE` po kluczu; dbt: `merge` + `unique_key` | tak | skan celu albo partycji | **nie** (403) | rekordy z kluczem zmieniane w dowolnym miejscu historii: CRM, CDC | — |
 | `DELETE` + `INSERT` w transakcji | `BEGIN TRANSACTION … COMMIT TRANSACTION` | tak | zakres + zapis | **nie** (DML) | podmiana zakresu niezgodnego z partycjami | — |
@@ -118,10 +118,11 @@ Strategia mówi, co zrobić z wierszami już obecnymi w tabeli. Musi być **idem
 Każde uruchomienie buduje tabelę z wierszy **spoza** `[start, end]` i świeżych wierszy z API **za** ten zakres, w jednym query jobie. Gwarancje: idempotencja (stare wiersze z zakresu odfiltrowane), atomowość (błąd zostawia poprzednią wersję), usunięcia ze źródła znikają też z tabeli. To ta sama idea co dbt `insert_overwrite`, tylko na całej tabeli zamiast partycji.
 
 Dlaczego tutaj:
-1. Sandbox odrzuca DML (`MERGE`, `DELETE`, `INSERT`) błędem 403; query job z tabelą docelową to nie DML.
+1. Sandbox odrzuca DML (`MERGE`, `DELETE`, `INSERT`) błędem 403; `CREATE OR REPLACE TABLE … AS SELECT` to DDL, nie DML.
 2. Partycje odpadają: w sandboxie partycja wygasa 60 dni po **swojej dacie**, więc historia znika od razu po zapisie.
 3. Pełne przeładowanie pobierałoby z API całą historię przy każdym uruchomieniu; przepisanie pobiera tylko zakres.
-4. Skala na to pozwala: największa tabela (NBP) ma ok. 8 tys. wierszy rocznie, uruchomienie trwa ok. 7 s.
+4. W sandboxie tabela wygasa 60 dni od **utworzenia**: `WRITE_TRUNCATE`, `WRITE_TRUNCATE_DATA` i kopiowanie tabeli nie przesuwają tej daty, a jej zmiana przez API kończy się błędem 403. `CREATE OR REPLACE TABLE` tworzy tabelę od nowa, więc codzienny zapis odnawia 60 dni (sprawdzone 2026-12-25).
+5. Skala na to pozwala: największa tabela (NBP) ma ok. 8 tys. wierszy rocznie, uruchomienie trwa ok. 7 s.
 
 Ograniczenia: koszt rośnie z całą tabelą, nie z zakresem, a dwa równoległe uruchomienia nadpisałyby się nawzajem. Z billingiem: partycje miesięczne + `MERGE` albo nadpisanie partycji.
 
